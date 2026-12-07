@@ -1,0 +1,777 @@
+/* =========================================================
+   Tomeru — 색과 글꼴
+   값을 바꾸려면 :root 안만 고치면 전체에 적용됩니다.
+   ========================================================= */
+
+/* Resist Text 는 이 컴퓨터에 설치된 글꼴을 불러옵니다(Trial 버전).
+   설치되지 않은 컴퓨터(전시장 아이맥 등)에서는 Pretendard 로 보입니다. */
+@font-face {
+  font-family: "Resist";
+  src: local("Trial-ResistText-Regular"), local("Trial-Resist Text Regular");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Resist";
+  src: local("Trial-ResistText-Medium"), local("Trial-Resist Text Medium");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Resist";
+  src: local("Trial-ResistText-SmBold"), local("Trial-Resist Text SmBold");
+  font-weight: 600;
+}
+
+/* 한글 글꼴 — fonts 폴더 안의 파일을 씁니다 (인터넷 없이도 똑같이 보이게) */
+@font-face { font-family: "Pretendard"; src: url("fonts/Pretendard-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pretendard"; src: url("fonts/Pretendard-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Pretendard"; src: url("fonts/Pretendard-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "SUIT"; src: url("fonts/SUIT-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SUIT"; src: url("fonts/SUIT-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "SUIT"; src: url("fonts/SUIT-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --black: #000;
+  --pink: #db84a5;        /* 워드마크 핑크 */
+  --pink-light: #f8d5e3;  /* 단독 사용 금지 */
+  --warm-grey: #a9a2a4;
+  --warm-grey-text: #7a7375; /* 글자용 웜그레이 (흰 배경 대비 4.5:1 이상) */
+  --grey5: #f3f3f5;       /* 제품 사진 배경 */
+  --grey60: #5e5e5e;
+  --grey50: #757575;      /* 선, 설명 글 (Figma #787878 을 흰 배경 대비 4.5:1 이 되게 살짝 진하게) */
+  --grey70: #454545;      /* 소제목 */
+  --grey20: #c4c4c4;
+  --grey10: #dedede;
+  --white: #fff;
+
+  --font: "Resist", "Pretendard", system-ui, sans-serif;
+
+  --page-pad: 48px;       /* 화면 양옆 여백 (세로선 위치) */
+  --nav-pad-x: 60px;      /* 메뉴 양옆 여백 */
+  --gap: 20px;            /* 제품 칸 사이 간격 (두 줄 세로선 사이) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--black);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 4px;
+}
+
+::selection { background: var(--pink); color: var(--white); }
+
+/* 아직 정하지 않은 글 — 글을 넣으면 class="todo" 를 지우세요 */
+.todo {
+  color: var(--warm-grey-text);
+  outline: 1px dashed var(--warm-grey);
+  outline-offset: 8px;
+}
+
+/* ===== 상단 메뉴 ===== */
+/* 스크롤해도 화면 위에 고정. 조금이라도 내리면(nav.js 가 is-scrolled 를 붙임)
+   반투명 흰 띠가 깔리고 글자가 검정으로 바뀌어 어떤 배경 위에서도 읽힙니다. */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 50px var(--nav-pad-x) 40px;
+  color: var(--white);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out),
+              padding 300ms var(--ease-out), background-color 300ms var(--ease-out), color 300ms var(--ease-out);
+}
+.site-header.is-scrolled {
+  padding-top: 18px; padding-bottom: 18px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--black);
+  border-bottom: 1px solid var(--grey10);
+}
+.site-header .logo img { transition: filter 300ms var(--ease-out); }
+.site-header.is-scrolled .logo img { filter: brightness(0); }
+
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 96px;
+  white-space: nowrap;
+}
+.site-header > .nav-group:last-child { justify-content: flex-end; }
+
+.nav-group a {
+  position: relative;
+}
+/* 메뉴에 마우스를 올리면 마스킹 테이프 같은 줄이 붙습니다 */
+.nav-group a::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 2px;
+  height: 9px;
+  background: var(--pink);
+  opacity: 0.85;
+  transform: scaleX(0) rotate(-1.5deg);
+  transform-origin: left center;
+  transition: transform 300ms var(--ease-out);
+  z-index: -1;
+}
+@media (hover: hover) {
+  .nav-group a:hover::after { transform: scaleX(1) rotate(-1.5deg); }
+}
+
+.logo img { width: 131px; height: auto; }
+
+/* 흰 배경 페이지(About 등)용 검정 메뉴 */
+.site-header--dark {
+  color: var(--black);      /* 고정 메뉴라 본문을 가리지 않도록 nav.js 가 그 높이만큼 본문을 내려 줍니다 */
+}
+.site-header--dark .logo img { filter: brightness(0); }
+.nav-group a[aria-current="page"]::after { transform: scaleX(1) rotate(-1.5deg); }
+
+/* ===== 히어로 사진 ===== */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+}
+/* 히어로 사진 넘기기 — 한 장씩 부드럽게 겹치며 바뀝니다 (간격은 script.js 의 HERO_INTERVAL) */
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  opacity: 0;
+  transition: opacity 1400ms ease-in-out;
+}
+.hero-slide.is-current { opacity: 1; }
+.hero-slide img {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+/* 두 사진 나란히 — Figma 너비 비율 914 : 733 */
+.hero-slide--pair img:first-child { flex-grow: 914; }
+.hero-slide--pair img:last-child { flex-grow: 733; object-position: center; }
+.hero-slide:not(.hero-slide--pair) img:not(.hero-img) { object-position: center; }
+/* 메뉴 글자가 잘 보이도록 위쪽을 살짝 어둡게 */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 263px;
+  background: linear-gradient(to bottom, rgba(68, 65, 66, 0.5), rgba(170, 163, 165, 0));
+  pointer-events: none;
+}
+
+/* 히어로 양옆 넘기기 쉐브론 — Figma: 40px, 양쪽 끝에서 40px, 사진 높이의 57% 지점 */
+.hero-nav {
+  position: absolute; z-index: 3; top: 57%;
+  width: 40px; height: 40px; padding: 0; border: 0; background: none;
+  translate: 0 -50%;
+}
+.hero-nav img { display: block; width: 100%; height: 100%; }
+.hero-nav--prev { left: 40px; }
+.hero-nav--next { right: 40px; }
+.hero-nav:focus-visible { outline: 1px dashed #5e5e5e; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .hero-nav { width: 32px; height: 32px; }
+  .hero-nav--prev { left: 8px; }
+  .hero-nav--next { right: 8px; }
+}
+
+/* ===== 브랜드 로고와 한 줄 소개 =====
+   보드 안 위치는 모두 보드 크기 대비 % (Figma 1079 × 356 기준)라
+   화면이 줄어도 비율 그대로 작아집니다. */
+.brand {
+  display: flex;
+  justify-content: center;
+  padding: 19px var(--page-pad) 0;
+}
+.brand-board {
+  position: relative;
+  width: min(1079px, 100%);
+  aspect-ratio: 1079 / 356;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.brand-line { position: absolute; }
+/* 안내선 색 — 아주 연하게 */
+.brand-line--h { left: 0; width: 97.13%; height: 1px; background: #f1f0f0; }
+.brand-line--v { top: 0; bottom: 0; width: 1px; background: #eceaeb; }
+/* 선 끝이 흰색으로 스며들게 */
+.brand-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, #fff, rgba(255, 255, 255, 0) 8.8%, rgba(255, 255, 255, 0) 91.2%, #fff),
+    linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0) 19%, rgba(255, 255, 255, 0) 81%, #fff);
+}
+.brand-symbol {
+  position: absolute;
+  left: 20.67%;
+  top: 34.6%;
+  width: 8.14%;
+  height: auto;
+}
+.brand-wordmark {
+  position: absolute;
+  left: 32.86%;
+  top: 34.77%;
+  width: 37.19%;
+  height: auto;
+}
+.brand-tagline {
+  position: absolute;
+  left: 50%;
+  top: 72.47%;
+  width: 100%;
+  margin: 0;
+  transform: translateX(calc(-50% + 1.39cqw));
+  color: var(--pink);
+  font-size: clamp(13px, 1.854cqw, 20px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+/* 스크롤해서 로고가 보이면: 가로 안내선(왼→오) → 세로 안내선(위→아래) → 로고 → 소개 글 순서로 그려집니다.
+   script.js 가 보드에 .is-ready(그리기 전 상태)를 붙이고, 화면에 들어오면 .is-drawn 을 붙입니다.
+   속도는 --draw, 순서 간격은 아래 transition-delay 값으로 조절하세요. */
+.brand-board { --draw: 900ms; --draw-ease: cubic-bezier(0.77, 0, 0.175, 1); }
+.brand-board.is-ready .brand-line--h { transform: scaleX(0); transform-origin: left center; }
+.brand-board.is-ready .brand-line--v { transform: scaleY(0); transform-origin: center top; }
+.brand-board.is-ready .brand-symbol,
+.brand-board.is-ready .brand-wordmark { opacity: 0; translate: 0 14px; }
+/* 소개 글은 한 글자씩 (타이핑하듯) */
+.brand-board.is-ready .brand-tagline .ch { opacity: 0; }
+
+.brand-board.is-ready .brand-line { transition: transform var(--draw) var(--draw-ease); }
+.brand-board.is-ready .brand-symbol,
+.brand-board.is-ready .brand-wordmark {
+  transition: opacity 900ms var(--ease-out), translate 900ms var(--ease-out);
+}
+
+.brand-board.is-drawn .brand-line { transform: none; }
+.brand-board.is-drawn .brand-symbol,
+.brand-board.is-drawn .brand-wordmark { opacity: 1; translate: 0 0; }
+/* 글자 하나가 나타나는 간격은 --type (script.js 가 글자마다 순서 --i 를 붙임) */
+.brand-board { --type: 38ms; }
+.brand-board.is-drawn .brand-tagline .ch {
+  opacity: 1;
+  transition: opacity 60ms linear calc(2000ms + var(--i) * var(--type));
+}
+
+/* 순서: 가로선 2개 → 세로선 4개 → 심볼 → 워드마크 → 소개 글 */
+.brand-board.is-drawn .brand-line--h:nth-child(1) { transition-delay: 0ms; }
+.brand-board.is-drawn .brand-line--h:nth-child(2) { transition-delay: 150ms; }
+.brand-board.is-drawn .brand-line--v:nth-child(3) { transition-delay: 650ms; }
+.brand-board.is-drawn .brand-line--v:nth-child(4) { transition-delay: 760ms; }
+.brand-board.is-drawn .brand-line--v:nth-child(5) { transition-delay: 870ms; }
+.brand-board.is-drawn .brand-line--v:nth-child(6) { transition-delay: 980ms; }
+.brand-board.is-drawn .brand-symbol { transition-delay: 1500ms; }
+.brand-board.is-drawn .brand-wordmark { transition-delay: 1650ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-board.is-ready .brand-line { transform: none; }
+  .brand-board.is-ready .brand-symbol,
+  .brand-board.is-ready .brand-wordmark,
+  .brand-board.is-ready .brand-tagline .ch { opacity: 1; translate: 0 0; }
+}
+
+/* ===== 제품 (Application) =====
+   가로선은 화면 끝까지, 세로선은 칸마다 두 줄씩 이어집니다. */
+.apps {
+  margin-top: 27px;
+  border-top: 1px solid var(--grey50);
+  border-bottom: 1px solid var(--grey50);
+  overflow-x: clip;
+}
+.apps-head {
+  margin: 0 var(--page-pad);
+  border-left: 1px solid var(--grey50);
+  border-right: 1px solid var(--grey50);
+  border-bottom: 1px solid var(--grey50);
+  padding: 21px 0 20px 46px;
+  position: relative;
+  background: var(--grey10);   /* Figma: 소제목 띠 #DEDEDE */
+}
+/* 소제목 아래 가로선을 화면 끝까지 */
+.apps-head::after {
+  content: "";
+  position: absolute;
+  left: -100vw;
+  right: -100vw;
+  bottom: -1px;
+  border-bottom: 1px solid var(--grey50);
+}
+.apps-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--grey70);
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--gap);
+  row-gap: 27px;
+  margin: 0 var(--page-pad);
+}
+
+/* 칸 하나. 칸 너비에 따라 글 배치가 바뀝니다(아래 @container 참고) */
+.app {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  border-left: 1px solid var(--grey50);
+  border-right: 1px solid var(--grey50);
+  background: #fafafa;     /* Figma: 제품 칸 바탕 */
+  /* 사진은 칸 위쪽에서 잘리고, 아래 27px 띠와 가로선은 밖으로 보이게 */
+  clip-path: inset(0 -100vw -28px -100vw);
+}
+/* 칸 아래 27px 띠: 세로선은 이어지고(::after), 위아래 가로선은 화면 끝까지(::before) */
+.app::before,
+.app::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: 27px;
+  pointer-events: none;
+}
+.app::before {
+  left: -100vw;
+  right: -100vw;
+  border-top: 1px solid var(--grey50);
+  border-bottom: 1px solid var(--grey50);
+}
+.app::after {
+  left: -1px;
+  right: -1px;
+  border-left: 1px solid var(--grey50);
+  border-right: 1px solid var(--grey50);
+}
+.app:nth-last-child(-n + 3)::before,
+.app:nth-last-child(-n + 3)::after { display: none; }
+
+/* 제품 사진 — 위치는 Figma 홈화면 그대로(칸 595 × 628 대비 %) */
+.app-visual {
+  position: relative;
+  aspect-ratio: 595 / 628;
+  /* 글이 사진 아래로 올 때: Figma 처럼 사진 칸 위에서 518px 지점(628 중)에서 바로 글이 시작되게
+     사진 영역 아래 110px 를 잘라 내고 그만큼 글을 끌어올립니다 */
+  clip-path: inset(-100vw -100vw 17.52% -100vw);
+  margin-bottom: -18.49%;
+}
+.app-img,
+.app-shadow {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+.app-img { transition: transform 500ms var(--ease-out); }
+/* 보양롤·테이프·라바콘·펜스는 Figma 홈화면에서 정한 상자 크기 그대로 채웁니다 (Figma 처럼 살짝 늘어난 비율 포함) */
+.img--roll   { left: 18.32%; top: 22.13%; width: 74.12%; aspect-ratio: 441 / 300; object-fit: fill; }
+/* 포스트잇·라바콘은 Figma 처럼 사진 전체를 칸 크기에 맞춰 넣습니다(잘리지 않게) */
+.img--postit { left: 5.21%;  top: 29.62%; width: 93.78%; aspect-ratio: 558 / 248; object-fit: fill;
+               filter: drop-shadow(2px 4px 10px rgba(112, 112, 112, 0.25)); }
+.img--tape   { left: 4.71%;  top: 12.26%; width: 87.23%; aspect-ratio: 519 / 401; object-fit: cover; }
+.img--eraser { left: 22.52%; top: 23.25%; width: 54.96%; }
+.img--cone   { left: 24.54%; top: 7.8%;   width: 50.92%; aspect-ratio: 303 / 415; object-fit: fill; }
+.img--fence  { left: 3.7%;   top: 16.56%; width: 92.94%; aspect-ratio: 553 / 360; object-fit: fill; }
+
+/* 제품 이름과 설명
+   - 칸이 좁을 때(기본): 사진 아래에 글이 옵니다 → 절대 겹치지 않음
+   - 칸이 480px 이상일 때: Figma 처럼 사진 칸 안 아래쪽에 글을 얹고,
+     글 크기·여백을 칸 너비에 비례(cqw)시켜 어느 너비에서든 Figma 와 같은 비율 → 겹치지 않음 */
+.app-text { padding: 0 16px 18px; }
+.app-name,
+.app-desc { margin: 0; }
+.app-name {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.app-desc {
+  min-height: 3em;        /* 설명이 한 줄이어도 제품 이름 높이가 맞도록 두 줄 자리 확보 */
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--grey50);
+}
+.app-desc.todo { color: var(--warm-grey-text); display: inline-block; min-height: 0; }
+
+@container (min-width: 480px) {
+  .app-visual { clip-path: none; margin-bottom: 0; }
+  .app-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 82.48%;                    /* Figma: 제품 이름이 칸 위에서 518px (628 중) */
+    padding: 0 6.22cqw;             /* Figma: 왼쪽 37px (칸 595px 기준) */
+  }
+  .app-name {
+    gap: 2.69cqw;                   /* 16px */
+    margin-bottom: 1.85cqw;         /* 11px */
+    font-size: 3.03cqw;             /* 18px */
+  }
+  .app-desc {
+    max-width: 70cqw;               /* 줄바꿈은 글 안의 <br> 로 (포스트잇 두 번째 줄 407px) */
+    font-size: 2.69cqw;             /* 16px */
+  }
+}
+
+@media (hover: hover) {
+  .app:hover .app-img { transform: translateY(-8px); }
+  .app:hover .app-name span { color: var(--pink); }
+}
+.app-name span { transition: color 300ms var(--ease-out); }
+
+/* ===== 마스킹 테이프 무늬 띠 ===== */
+.tape-band {
+  position: relative;
+  height: 135px;
+  margin-top: 70px;
+  overflow: hidden;
+}
+.tape-band img {
+  position: absolute;
+  left: -10px;
+  top: -41px;
+  width: 2877px;
+  max-width: none;
+  height: auto;
+}
+
+/* ===== Desk 체험 안내 ===== */
+.cta {
+  position: relative;
+  margin: 81px 0 138px;
+  border-top: 1px solid var(--grey50);
+  border-bottom: 1px solid var(--grey50);
+}
+/* 위아래로 살짝 튀어나온 세로선 (재단선 느낌) */
+.cta::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  bottom: -24px;
+  left: var(--page-pad);
+  right: var(--page-pad);
+  border-left: 1px solid var(--grey50);
+  border-right: 1px solid var(--grey50);
+  pointer-events: none;
+}
+.cta-box {
+  position: relative;
+  height: 447px;
+  margin: 0 var(--page-pad);
+  overflow: hidden;
+  color: var(--white);
+}
+/* 사진 대신 Desk 페이지의 3D 책상 (한 각도, 크게) — 바탕은 Desk 페이지와 같은 키컬러 #AAA3A5
+   모니터 윗부분이 칸 위쪽에 오도록 맞추고, 의자 다리 아래쪽은 칸 밖으로 잘립니다 */
+.cta-box { background: #aaa3a5; }
+.cta-desk {
+  position: absolute;
+  left: 58%; top: -7%;
+  height: 160%;
+  width: auto; max-width: none;
+  translate: -50% 0;
+}
+/* 흰 글자가 잘 읽히도록 왼쪽 아래만 어둡게 */
+.cta-box::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(46, 42, 44, 0.78), rgba(46, 42, 44, 0) 85%),
+    linear-gradient(to right, rgba(46, 42, 44, 0.35), rgba(46, 42, 44, 0) 45%);
+  pointer-events: none;
+}
+.cta-text {
+  position: absolute;
+  z-index: 2;
+  left: 49px;
+  bottom: 55px;
+  width: min(655px, calc(100% - 98px));
+}
+.cta-title {
+  margin: 0 0 16px;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+.cta-sub {
+  margin: 0;
+  color: #e4e4e4;           /* 책상 바탕(#AAA3A5) 위 어두운 띠에서도 읽히게 Figma #C4C4C4 보다 밝게 */
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+.cta-button {
+  position: absolute;
+  z-index: 2;
+  right: 48px;
+  top: 283px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 28px 18px 36px;
+  border: 1px solid var(--grey50);
+  border-radius: 8px;
+  background: var(--grey5);
+  color: #2b2b2b;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  transition: background-color 300ms var(--ease-out);
+}
+.cta-button img { width: 32px; height: 32px; transition: transform 300ms var(--ease-out); }
+@media (hover: hover) {
+  .cta-button:hover { background: var(--white); }
+  .cta-button:hover img { transform: translateX(4px); }
+}
+
+/* ===== 맨 아래 정보 =====
+   Figma 홈화면 푸터 기준: 정보 글 SUIT Medium 14px, 메뉴·버튼 SemiBold 16px
+   글 색은 Figma #ABABAB 를 흰 배경 대비 4.5:1 이상 되게 진하게 바꾼 값 */
+.site-footer {
+  --footer-text: #757575;
+  border-top: 1px solid var(--grey10);
+  padding: 42px var(--page-pad) 68px;
+  font-family: "SUIT", var(--font);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--footer-text);
+}
+.footer-logo { display: block; width: fit-content; line-height: 0; }
+.footer-logo img { width: 175px; height: auto; }
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: 622fr 673fr 529fr;   /* Figma 세 칸 시작점: 48 / 670 / 1343px */
+  margin-top: 50px;
+}
+.footer-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.footer-menu a { transition: color 200ms var(--ease-out); }
+.footer-info { margin: 0; }
+.footer-note { margin-top: 22px; }
+.footer-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 34px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid var(--grey20);
+  border-radius: 6px;
+  transition: border-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+.footer-button img { width: 20px; height: 20px; opacity: 0.45; }
+@media (hover: hover) {
+  .footer-menu a:hover,
+  .footer-button:hover { color: var(--black); }
+  .footer-button:hover { border-color: var(--grey50); }
+}
+.footer-copy { margin: 3px 0 0; }   /* Figma: 버튼 아래 끝 바로 아래 */
+
+/* ===== 첫 화면을 덮는 반투명 막 ===== */
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  transition: opacity 900ms var(--ease-out);
+}
+.film-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: var(--arrow), crosshair;
+  touch-action: none;   /* 휴대폰에서 문지를 때 화면이 움직이지 않게 */
+}
+.film-ui {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  transition: opacity 400ms var(--ease-out);
+}
+.film-hint {
+  margin: 0;
+  font-size: 16px;
+  color: var(--grey60);
+  letter-spacing: -0.01em;
+}
+.film-skip {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 14px;
+  color: var(--grey60);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  padding: 2px 0;
+  cursor: var(--arrow), pointer;
+}
+.film-skip:hover { color: var(--black); }
+
+/* 막이 걷히는 중 / 걷힌 뒤 */
+.film.is-rubbing .film-ui { opacity: 0; }
+.film.is-clearing { opacity: 0; pointer-events: none; }
+.film[hidden] { display: none; }
+
+/* 막이 덮여 있는 동안: 스크롤 잠금 + 메뉴 숨김 */
+body.is-covered { overflow: hidden; }
+body.is-covered .site-header { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+
+/* ===== 화면 크기별 조정 ===== */
+@media (max-width: 1200px) {
+  :root { --page-pad: 32px; --nav-pad-x: 32px; --gap: 16px; }
+  .nav-group { gap: 48px; }
+  .cta-title { font-size: 36px; }
+  .cta-sub { font-size: 20px; }
+  .cta-button { font-size: 24px; padding: 14px 20px 14px 28px; gap: 16px; top: auto; bottom: 120px; }
+}
+
+@media (max-width: 900px) {
+  .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app:nth-last-child(-n + 3)::before,
+  .app:nth-last-child(-n + 3)::after { display: block; }
+  .app:nth-last-child(-n + 2)::before,
+  .app:nth-last-child(-n + 2)::after { display: none; }
+  .cta-box { height: 420px; }
+  .cta-text { bottom: 120px; }
+  .cta-button { left: 49px; right: auto; bottom: 40px; }
+}
+
+@media (max-width: 800px) {
+  :root { --page-pad: 16px; --nav-pad-x: 16px; --gap: 12px; }
+  .brand-board { overflow: visible; margin-bottom: 28px; }
+  .brand-tagline { font-size: 12px; }
+  .site-header {
+    grid-template-columns: auto 1fr;
+    row-gap: 16px;
+    padding-top: 24px;
+    font-size: 15px;
+  }
+  .site-header.is-scrolled { padding-top: 12px; padding-bottom: 12px; row-gap: 10px; }
+  .logo { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+  .site-header > .nav-group:last-child { justify-content: flex-end; }
+  .nav-group { gap: 20px; }
+  .apps-head { padding-left: 16px; }
+  .apps-title { font-size: 18px; }
+  .app-text { padding: 0 12px 12px; }
+  .app-name { font-size: 14px; gap: 8px; margin-bottom: 6px; }
+  .app-desc { font-size: 12px; }
+  .tape-band { height: 84px; margin-top: 48px; }
+  .tape-band img { width: 1780px; top: -25px; }
+  .cta { margin: 56px 0 88px; }
+  .site-footer { font-size: 13px; padding-top: 32px; padding-bottom: 40px; }
+  .footer-menu, .footer-button { font-size: 15px; }
+  .footer-logo img { width: 130px; }
+  .footer-cols { grid-template-columns: 1fr; row-gap: 28px; margin-top: 28px; }
+  .footer-menu { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }
+  .footer-copy { margin-top: 40px; }
+  .cta-box { height: 360px; }
+  .cta-desk { left: 50%; top: -4%; height: 120%; }
+  .cta-text { left: 20px; bottom: 100px; width: calc(100% - 40px); }
+  .cta-title { font-size: 26px; margin-bottom: 8px; }
+  .cta-sub { font-size: 16px; }
+  .cta-button { left: 20px; bottom: 28px; font-size: 18px; padding: 10px 14px 10px 20px; gap: 10px; }
+  .cta-button img { width: 24px; height: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}
+
+/* ===== 15초 동안 움직임이 없을 때 (모든 페이지, idle.js 가 화면에 붙임) =====
+   Figma '15초 이상 움직임 없을 경우' (1920 기준): 뒤 화면을 13.75px 흐리게, 70px 문장, 오른쪽 위 닫기, 오른쪽 아래 라바콘 */
+.idle {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(223, 223, 223, 0.05);
+  backdrop-filter: blur(13.75px); -webkit-backdrop-filter: blur(13.75px);
+  opacity: 0; transition: opacity 600ms var(--ease-out);
+}
+.idle.is-on { opacity: 1; }
+.idle-text {
+  position: absolute; left: 3.125vw; top: 7.6vw; margin: 0;
+  max-width: 1357px;
+  font-family: var(--font); font-size: clamp(30px, 3.65vw, 70px); font-weight: 500; line-height: 1.3; letter-spacing: -0.01em;
+  color: #2b2b2b;
+  translate: 0 24px; transition: translate 900ms var(--ease-out);
+}
+.idle-text span { display: block; margin-top: 1.3em; }   /* 영어 문장과 한글 문장 사이 한 줄 띄움 */
+.idle.is-on .idle-text { translate: 0 0; }
+.idle-close {
+  position: absolute; right: 3.125vw; top: 7.6vw;
+  width: clamp(44px, 3.125vw, 60px); aspect-ratio: 1; padding: 0; border: 0;
+  background: url("images/idle-close.svg") center / 100% no-repeat;
+  cursor: var(--arrow), pointer;
+}
+.idle, .idle-close { outline: none; }   /* X 주위 네모 테두리 없음 (Esc 나 화면 아무 곳 눌러도 닫힘) */
+.idle-cone {
+  position: absolute; right: 4.7vw; bottom: 3.5vw;
+  width: clamp(120px, 12.7vw, 244px); height: auto;
+  pointer-events: none;
+  translate: 0 24px; transition: translate 900ms 120ms var(--ease-out);
+}
+.idle.is-on .idle-cone { translate: 0 0; }
+@media (max-width: 640px) {
+  .idle-text { left: 20px; right: 20px; top: 96px; font-size: 28px; }
+  .idle-close { right: 16px; top: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { .idle, .idle-text, .idle-cone { transition-duration: 1ms; } }
+
+/* ===== 커서: Figma '화살표' 아이콘 (images/cursor-arrow.svg)
+   2 7 = 화살촉 끝 위치(px, 24px 아이콘 기준). 글 쓰는 칸은 깜빡이는 글자 커서 그대로 둡니다. ===== */
+:root { --arrow: url("images/cursor-arrow.svg?v=3") 2 7; }
+html, a, button, label, select, summary, [role="button"] { cursor: var(--arrow), auto; }
+a, button, summary, [role="button"] { cursor: var(--arrow), pointer; }

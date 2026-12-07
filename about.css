@@ -1,0 +1,274 @@
+/* =========================================================
+   About 페이지 — Figma 'About' 프레임(1920) 기준
+   색·글꼴·여백 값은 style.css 의 :root 를 함께 씁니다.
+   ========================================================= */
+
+.page-about {
+  --ab-pad: 48px;          /* 화면 양옆 여백 */
+  --ab-col-gap: 44px;      /* 왼쪽 반 / 오른쪽 반 사이 */
+  --ab-label: #5e5e5e;     /* 작은 소제목 */
+  --ab-heading: #121212;   /* 큰 제목 */
+}
+/* About 본문은 SUIT 글꼴 (Figma 기준) */
+.page-about main { font-family: "SUIT", var(--font); }
+
+/* 왼쪽 반 / 오른쪽 반 */
+.ab-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--ab-col-gap);
+  padding: 0 var(--ab-pad);
+}
+
+/* ===== 글자 ===== */
+.ab-label {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--ab-label);
+}
+.ab-lead {
+  margin: 19px 0 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--grey70);
+}
+.ab-title {
+  margin: 0 0 30px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--grey70);
+}
+/* 리추얼 제목: 조금 가볍고 더 진하게 */
+.ab-title--ritual { font-weight: 500; color: var(--ab-heading); }
+.ab-body { max-width: 640px; }
+.ab-body p {
+  margin: 0 0 24px;         /* 문단 사이 = 한 줄 */
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--grey50);
+}
+.ab-body p:last-child { margin-bottom: 0; }
+
+/* ===== 1. 로고와 이름 뜻 =====
+   안에 든 것들은 섹션 크기 대비 % 위치라 화면이 줄어도 비율 그대로입니다 (Figma 1920 × 471) */
+.ab-brand {
+  position: relative;
+  aspect-ratio: 1920 / 471;
+  margin-top: 145px;
+  overflow: hidden;
+}
+.ab-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--grey10);
+}
+.ab-brand-board {
+  position: absolute;
+  left: 9.115%;
+  top: 0;
+  width: 36.72%;
+  height: auto;
+}
+.ab-brand-text {
+  position: absolute;
+  left: 51.15%;
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.ab-brand-text--name { top: 14.86%; line-height: 34px; color: var(--warm-grey-text); }
+.ab-brand-text--symbol { top: 73.89%; line-height: 1.5; color: var(--ab-label); }
+
+/* ===== 2. 마스킹 테이프 무늬 띠 ===== */
+.ab-tape {
+  position: relative;
+  height: 142px;
+  margin-top: 156px;
+  overflow: hidden;
+}
+.ab-tape img {
+  position: absolute;
+  left: -10px;
+  top: -77px;
+  width: 2877px;
+  max-width: none;
+  height: auto;
+}
+
+/* ===== 3. 컨셉 ===== */
+.ab-concept { padding-top: 93px; }
+.ab-concept .ab-body { margin-top: 49px; }   /* 오른쪽 글은 왼쪽 큰 제목과 같은 높이에서 시작 */
+
+/* ===== 4. 공사 현장 → 책상 ===== */
+.ab-order { padding-top: 152px; }
+.ab-photo-slot {
+  width: min(419px, 100%);
+  aspect-ratio: 419 / 255;
+}
+.ab-photo-slot img { width: 31.3%; height: auto; margin-top: 1px; }   /* Figma: 131 × 254 (칸 419 대비) */
+
+.ab-roles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 48px;
+  margin: 142px var(--ab-pad) 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-roles li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 14px 12px;
+  border: 1px solid #ababab;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--grey70);
+  text-align: center;
+}
+
+/* ===== 5. 큰 사진 ===== */
+.ab-full {
+  height: min(857px, 44.6vw);
+  margin-top: 167px;
+  overflow: hidden;
+}
+.ab-full img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ===== 6. 리추얼 ===== */
+.ab-ritual { padding-top: 68px; }
+
+/* ===== 7. 리추얼 네 단계 ===== */
+.ab-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 60px 16px;
+  margin: 92px 0 0;
+  padding: 0 var(--ab-pad);
+  list-style: none;
+}
+.ab-step-img {
+  aspect-ratio: 444 / 607;
+  overflow: hidden;
+  background: var(--grey5);
+}
+.ab-step-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms var(--ease-out);
+}
+@media (hover: hover) {
+  .ab-step:hover .ab-step-img img { transform: scale(1.04); }
+}
+.ab-step-title {
+  display: flex;
+  gap: 16px;
+  margin: 16px 4px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid var(--grey20);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: #2b2b2b;
+}
+.ab-step-title span { font-weight: 600; color: var(--pink); }
+.ab-step-body {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--grey50);
+}
+
+/* ===== 8. 마지막 한 줄 ===== */
+.ab-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 94px;
+  padding: 200px var(--ab-pad);
+  text-align: center;
+}
+.ab-closing .ab-symbol { width: 64px; height: auto; }
+.ab-closing-text {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 48.6px;
+  letter-spacing: -0.03em;
+  color: var(--warm-grey-text);
+}
+
+/* ===== 스크롤하면 나타나기 ===== */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out);
+}
+.reveal.is-in { opacity: 1; transform: none; }
+.ab-steps .ab-step:nth-child(2) { transition-delay: 80ms; }
+.ab-steps .ab-step:nth-child(3) { transition-delay: 160ms; }
+.ab-steps .ab-step:nth-child(4) { transition-delay: 240ms; }
+
+/* ===== 화면 크기별 조정 ===== */
+@media (max-width: 1400px) {
+  .ab-brand-text { font-size: 15px; }
+  .ab-brand-text--name { line-height: 1.7; }
+  .ab-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+
+@media (max-width: 1200px) {
+  .page-about { --ab-pad: 32px; --ab-col-gap: 32px; }
+  .ab-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ab-lead, .ab-title { font-size: 26px; }
+  .ab-body p br { display: none; }
+}
+
+@media (max-width: 800px) {
+  .page-about { --ab-pad: 16px; }
+  .ab-split { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+
+  /* 로고 영역: 그림 위, 글 아래로 */
+  .ab-brand { aspect-ratio: auto; margin-top: 48px; padding: 0 var(--ab-pad); overflow: visible; }
+  .ab-guide { display: none; }
+  .ab-brand-board { position: static; width: 100%; max-width: 480px; }
+  .ab-brand-text { position: static; margin-top: 20px; font-size: 15px; }
+  .ab-brand-text br { display: none; }
+
+  .ab-tape { height: 90px; margin-top: 40px; }
+  .ab-tape img { width: 1800px; top: -48px; }
+  .ab-concept { padding-top: 56px; }
+  .ab-concept .ab-body { margin-top: 0; }
+  .ab-order { padding-top: 64px; }
+  .ab-roles { margin-top: 48px; }
+  .ab-lead, .ab-title { font-size: 22px; }
+  .ab-body p { font-size: 15px; }
+  .ab-roles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ab-roles li { font-size: 16px; }
+  .ab-full { height: 70vw; margin-top: 64px; }
+  .ab-steps { gap: 40px 12px; margin-top: 48px; }
+  .ab-step-title { font-size: 16px; gap: 8px; }
+  .ab-step-body { font-size: 14px; }
+  .ab-closing { padding: 120px var(--ab-pad); margin-top: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+}

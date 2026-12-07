@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desk — Tomeru</title>
+  <meta name="description" content="토메루를 웹에서 직접 써 보는 책상">
+
+  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="desk.css?v=52">
+</head>
+<body class="page-desk">
+
+  <!-- ===== 상단 메뉴 (홈과 같은 구성) ===== -->
+  <header class="site-header">
+    <div class="nav-group">
+      <a href="about.html">About</a>
+    </div>
+    <a class="logo" href="index.html" aria-label="Tomeru 홈">
+      <img src="images/logo-wordmark.svg" alt="Tomeru" width="131" height="29">
+    </a>
+    <nav class="nav-group" aria-label="주요 메뉴">
+      <a href="desk.html" aria-current="page">Desk</a>
+      <a href="index.html#products">Application</a>
+    </nav>
+  </header>
+
+  <main class="desk" id="desk">
+
+    <!-- ===== 전경 =====
+         처음에는 멀리서 본 책상이 3D 로 보입니다. 끌어서(또는 ← → 키) ±30° 돌릴 수 있어요.
+         의자를 누르면 책상 쪽으로 조금 들어가고, 다이어리를 누르면 플랫한 다이어리 화면으로 바뀝니다.
+         책상·의자 모델은 models 폴더, 그리는 코드는 desk-3d.js 입니다. -->
+    <section class="overview" id="overview" aria-label="책상 전경">
+      <div class="ov-stage" id="ovStage" tabindex="0" aria-label="책상 전경 — 끌거나 ← → 키로 돌려 보세요">
+        <canvas class="ov-canvas" id="ovCanvas" aria-hidden="true"
+                data-table="models/desk-setup.glb" data-chair="models/chair.glb"></canvas>
+        <button class="ov-hit ov-hit--chair" type="button" id="ovChairBtn" aria-pressed="false" aria-label="의자 넣기"></button>
+        <button class="ov-hit ov-hit--diary" type="button" id="ovDiary" aria-label="다이어리 펼치기"></button>
+      </div>
+      <p class="ov-hint">끌어서 돌려 보고, 책상 위 다이어리를 눌러 보세요</p>
+    </section>
+
+    <!-- ===== 다이어리 화면 (Figma 'Desk') =====
+         Figma 화면(1920 × 1258)을 그대로 옮긴 판(.stage)을 화면 크기에 맞춰 줄이거나 키웁니다.
+         그래서 안의 위치·크기는 Figma 숫자(px) 그대로예요. -->
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+
+        <!-- 노트 뒤 흐린 그림자 (Figma) -->
+        <div class="note-shadow" aria-hidden="true"></div>
+
+        <!-- 스프링 노트 (Figma '더스티 핑크 커버의 펼친 노트')
+             - 줄을 누르면 그 줄부터 글을 쓸 수 있어요 (왼쪽·오른쪽 쪽 모두)
+             - 아래 쪽 번호 탭: 오른쪽 번호 누르면 다음 장, 왼쪽 번호 누르면 이전 장 — 1~11쪽 (Figma '예시')
+             - 쓴 글은 이 컴퓨터 브라우저에 쪽마다 저장돼서, 새로 고쳐도 남아 있어요 -->
+        <div class="note" id="note">
+          <img class="note-img" src="images/desk/notebook-open.png" alt="" width="1172" height="850">
+          <textarea class="note-text note-text--l" id="noteLeft" aria-label="노트 왼쪽 쪽" spellcheck="false"></textarea>
+          <textarea class="note-text note-text--r" id="noteRight" aria-label="노트 오른쪽 쪽" spellcheck="false"></textarea>
+          <button class="page-tab page-tab--prev" type="button" id="pagePrev" aria-label="이전 쪽" hidden><span id="pagePrevNo"></span></button>
+          <button class="page-tab page-tab--next" type="button" id="pageNext" aria-label="다음 쪽"><span id="pageNo">01</span></button>
+          <!-- 도구 효과 -->
+          <!-- 보양롤: 도구를 켜고 노트 위를 끌면 그 자리에 테이프가 붙습니다 (두 번 누르면 떼어짐) -->
+          <div class="roll-layer" id="rollLayer">
+            <img class="roll-cursor" id="rollCursor" src="images/desk/roll-final.png" alt="" width="132" height="560">
+          </div>
+          <!-- 라바콘 문진 사진은 처음 쓸 때 desk.js 가 여기 넣습니다 -->
+        </div>
+
+        <!-- 전체 내려받기: 화면에는 숨겨 두었어요. 다이어리 화면에서 Shift + Alt + D 를 누르면 10쪽에 쓴 글이 CSV 파일로 받아집니다 -->
+        <button class="stack-export" type="button" id="stackExport" hidden>전체 내려받기 (.csv)</button>
+
+        <!-- 설명서 — 반투명 종이. 누르면 오른쪽으로 비스듬히 빠지고, 삐져나온 부분을 다시 누르면 돌아옵니다 -->
+        <article class="manual" id="manual" aria-labelledby="manualTitle">
+          <button class="manual-toggle" type="button" id="manualToggle" aria-expanded="true" aria-controls="manualBody">
+            <span class="manual-title" id="manualTitle">Manual</span>
+          </button>
+          <div class="manual-body" id="manualBody">
+            <section class="manual-row">
+              <h2 class="manual-label"><span>01</span>Write</h2>
+              <div class="manual-text">
+                <p class="manual-lead">작성하고 싶은 내용을 생각한다.</p>
+                <p>오늘은 어떤 하루였나요? 하고 싶은 말, 방명록 소소한 이야기 어떤 일이 있었는지 생각해보고 무엇을 떠올리고 있는지 생각해보세요.</p>
+              </div>
+            </section>
+            <section class="manual-row">
+              <h2 class="manual-label"><span>02</span>Attach</h2>
+              <div class="manual-text">
+                <p class="manual-lead">붙이고 싶은 곳에 붙인다.</p>
+                <p>노트 위에 글을 적거나 메모지를 이용해<br>붙이고 떼고 옮겨 붙여서 하고 싶은 말을<br>자유롭게 작성해보세요. 노트 위에 붙여도<br>되고 노트 바깥에 붙여도 돼요.</p>
+              </div>
+            </section>
+            <section class="manual-row">
+              <h2 class="manual-label"><span>03</span>Tidy</h2>
+              <div class="manual-text">
+                <p class="manual-lead">어지러운 책상 위를 정리한다.</p>
+                <p>생각을 꺼내면서 어지러워진 책상 위를 Tomeru만의 도구로 정리해보세요.<br>가리거나 멈춰놓을 수 있어요.</p>
+              </div>
+            </section>
+            <section class="manual-row">
+              <h2 class="manual-label"><span>04</span>Pause</h2>
+              <div class="manual-text">
+                <p class="manual-lead">잠시 멈출 수 있는 거리를 둔다.</p>
+                <p>남들에게 보여주고 싶지 않은 이야기 혹은<br>스스로에게 가리고 싶은 정보에서 잠시 멀어진 뒤 휴식을 취하세요. 충분한 휴식을 취했다면 다시 마주하세요.</p>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <!-- 도구 사용설명서 (Figma '도구 사용설명서') — 도구를 켜면 그 도구 설명서가 나오고, 도구를 쓰기(움직이기) 시작하면 노트 뒤로 숨어요. 삐져나온 부분을 누르면 다시 나와요 -->
+        <aside class="tool-guide" id="coneGuide" data-guide="cone" aria-label="라바콘 사용설명서" aria-hidden="true">
+          <h2 class="tg-title">Traffic Cone Paperweight</h2>
+          <dl class="tg-info">
+            <div><dt>Size</dt><dd>W 80 × D 80 × H 100 mm</dd></div>
+            <div><dt>Place</dt><dd>책상 위 (on the desk)</dd></div>
+          </dl>
+          <p class="tg-desc"><b>How to use</b>&nbsp; 고정이 필요한 서류나 종이 더미 위에 올려두어 움직임을 방지하고, 작업의 우선순위와 흐름을 정리할 수 있습니다.</p>
+          <p class="tg-tip"><span>*</span>포스트잇들을 모아 그 위에 라바콘을 올려보세요.</p>
+          <div class="tg-img"><img src="images/desk/cone-silhouette.svg" alt="" width="273" height="273"></div>
+        </aside>
+
+        <aside class="tool-guide" data-guide="fence" aria-label="데스크 펜스 사용설명서" aria-hidden="true">
+          <h2 class="tg-title">Desk Fence</h2>
+          <dl class="tg-info">
+            <div><dt>Size</dt><dd>W 170 × H 105 mm</dd></div>
+            <div><dt>Place</dt><dd>책상 위 (on the desk)</dd></div>
+          </dl>
+          <p class="tg-desc"><b>How to use</b>&nbsp; 작업 영역에서 잠시 분리하고 싶은 공간의 위치와 면적을 확인한 뒤 펜스를 배치해 불필요한 시선을 막아 보세요.</p>
+          <p class="tg-tip"><span>*</span>실제 데스크 위에서 확인해보세요.</p>
+          <div class="tg-img tg-img--wide"><img src="images/desk/guide-fence.svg" alt="" width="425" height="273"></div>
+        </aside>
+        <aside class="tool-guide" data-guide="eraser" aria-label="패턴 포스트잇 사용설명서" aria-hidden="true">
+          <h2 class="tg-title">Pattern Post-It</h2>
+          <dl class="tg-info">
+            <div><dt>Size</dt><dd>W 105 × H 74 mm</dd></div>
+            <div><dt>Place</dt><dd>종이 위 (on the page)</dd></div>
+          </dl>
+          <p class="tg-desc"><b>How to use</b>&nbsp; 원하는 패턴을 골라 가리고 싶은 곳 위에 붙여, 아래의 흔적은 남긴 채 새로운 작업 영역을 만들어 보세요.</p>
+          <p class="tg-tip"><span>*</span>신경 쓰이는 글 위에 덮어 흐릿하게 가려보세요.</p>
+          <div class="tg-img tg-img--net"><img class="tn-a" src="images/desk/net-a-silhouette.svg" alt="" width="66" height="47"><span class="tn-glass"></span><img class="tn-b" src="images/desk/net-b-silhouette.svg" alt="" width="66" height="47"></div>
+        </aside>
+        <aside class="tool-guide" data-guide="roll" aria-label="보양롤 사용설명서" aria-hidden="true">
+          <h2 class="tg-title">Covering Roll</h2>
+          <dl class="tg-info">
+            <div><dt>Size</dt><dd>W 160 × D 20 × H 105 mm</dd></div>
+            <div><dt>Place</dt><dd>종이 위 (on the page)</dd></div>
+          </dl>
+          <p class="tg-desc"><b>How to use</b>&nbsp; 롤을 필요한 길이만큼 굴려 가리고 싶은 문구나 이미지 위에 붙여, 잠시 보류하고 싶은 정보를 덮어 두세요.</p>
+          <p class="tg-tip"><span>*</span>노트 위를 끌어 보양롤을 붙여보세요.</p>
+          <div class="tg-img"><img src="images/desk/guide-roll.svg" alt="" width="273" height="273"></div>
+        </aside>
+        <aside class="tool-guide" data-guide="tape" aria-label="마스킹 테이프 사용설명서" aria-hidden="true">
+          <h2 class="tg-title">Masking Tape</h2>
+          <dl class="tg-info">
+            <div><dt>Size</dt><dd>Ø 40 × H 15 mm</dd></div>
+            <div><dt>Place</dt><dd>종이 위 (on the page)</dd></div>
+          </dl>
+          <p class="tg-desc"><b>How to use</b>&nbsp; 테이프를 필요한 길이만큼 잘라 작업물의 일부를 가리거나, 여러 조각을 겹쳐 붙여 영역을 구획해 보세요.</p>
+          <p class="tg-tip"><span>*</span>노트 모서리에 붙여 영역을 나눠보세요.</p>
+          <div class="tg-img"><img src="images/desk/guide-tape.svg" alt="" width="273" height="273"></div>
+        </aside>
+
+        <!-- 데스크 펜스 (Figma 'Desk_메뉴얼 가려졌을 때' 의 펜스 자리, 홈 Application 과 같은 사진) — 켜면 나타나고 끄면 사라짐, 끌어서 옮길 수 있음 -->
+        <img class="fx-fence" src="images/home-fence.png" alt="" width="1024" height="683" aria-hidden="true">
+
+        <!-- 휴지통 (Figma 'uix-sharp:trash') — 책상 위 도구(라바콘·펜스·테이프·보양롤 자국)를 끌어다 넣으면 사라짐. 방명록 메모지는 못 버림 -->
+        <div class="trash" id="trash" role="img" aria-label="휴지통 — 도구를 끌어다 넣으면 지워져요"><img src="images/desk/trash.svg" alt="" width="60" height="60"></div>
+
+        <!-- 다이어리에서 전경으로 돌아가기 (Figma 왼쪽 위 쉐브론) -->
+        <button class="back-desk" type="button" id="backDesk" aria-label="전경으로 돌아가기"><img src="images/desk/back-chevron.svg" alt="" width="57" height="57"></button>
+
+        <!-- 방명록 메모지 (Figma 'Component')
+             트레이 왼쪽 메모지 → 색 고르기 → 마우스를 따라 다니는 30% 메모지 → 누른 자리에 붙음 → 이름·글 쓰기 → 다 쓰면 날짜·시간
+             붙인 메모지는 이 컴퓨터 브라우저에 저장('tomeru-memos')돼서 새로 고쳐도 그 자리에 남아 있어요 -->
+        <div class="memo-layer" id="memoLayer"></div>
+        <div class="memo-ghost" id="memoGhost" aria-hidden="true"></div>
+        <!-- 마스킹 테이프 (Figma '마스킹 종류 선택' · '마스킹 테이프 그래픽')
+             테이프 도구를 켜면 종류 고르기 → 책상 위를 끌면 끈 길이만큼 테이프가 붙음.
+             테이프가 붙은 방명록 메모지는 테이프를 먼저 떼기(휴지통에 버리기) 전까지 움직일 수 없어요 -->
+        <div class="tape-layer" id="tapeLayer"></div>
+        <!-- 패턴 포스트잇 (Figma '포스트잇 종류 선택' · '포스트잇 그래픽') — 종류를 고르면 마우스를 따라오고, 누른 자리에 붙음 -->
+        <div class="pad-ghost" id="padGhost" aria-hidden="true"></div>
+        <div class="pad-types" id="padTypes" role="radiogroup" aria-label="패턴 포스트잇 종류">
+          <button type="button" role="radio" aria-checked="false" data-pad="punch-mini" aria-label="펀칭 작은 것"><img src="images/desk/padpick-1.svg" alt="" width="74" height="51"></button>
+          <button type="button" role="radio" aria-checked="false" data-pad="punch" aria-label="펀칭 큰 것"><img class="pp-2" src="images/desk/padpick-2.svg" alt="" width="57" height="42"></button>
+          <button type="button" role="radio" aria-checked="false" data-pad="net-mini" aria-label="그물 작은 것"><img src="images/desk/padpick-3.svg" alt="" width="74" height="51"></button>
+          <button type="button" role="radio" aria-checked="false" data-pad="net" aria-label="그물 큰 것"><img class="pp-4" src="images/desk/padpick-4.svg" alt="" width="51" height="36"></button>
+        </div>
+        <div class="tape-types" id="tapeTypes" role="radiogroup" aria-label="마스킹 테이프 종류">
+          <button type="button" role="radio" aria-checked="false" data-tape="dots" aria-label="점무늬 테이프"><span class="tt tt--dots"></span></button>
+          <button type="button" role="radio" aria-checked="false" data-tape="strips" aria-label="뜯은 띠 테이프"><span class="tt tt--strips"></span></button>
+        </div>
+        <div class="postit-colors" id="postitColors" role="radiogroup" aria-label="메모지 색 고르기">
+          <button type="button" role="radio" aria-checked="false" data-color="light" aria-label="연분홍"><img src="images/desk/postit-color-1.svg" alt="" width="74" height="51"></button>
+          <button type="button" role="radio" aria-checked="false" data-color="pink" aria-label="분홍"><img src="images/desk/postit-color-2.svg" alt="" width="74" height="51"></button>
+          <button type="button" role="radio" aria-checked="false" data-color="grey" aria-label="회색"><img src="images/desk/postit-color-3.svg" alt="" width="74" height="51"></button>
+          <button type="button" role="radio" aria-checked="false" data-color="clear" aria-label="반투명"><img src="images/desk/postit-color-4.svg" alt="" width="74" height="51"></button>
+        </div>
+
+        <!-- 도구 트레이 (Figma 아이콘). 누르면 켜지고, 다시 누르면 꺼집니다 -->
+        <nav class="tray" id="tray" aria-label="도구">
+          <button class="tool tool--postit" type="button" id="memoBtn" aria-pressed="false" aria-label="방명록 메모지 붙이기" title="방명록 메모지">
+            <span class="pi pi--1"></span><span class="pi pi--2"></span><span class="pi pi--3"></span>
+          </button>
+          <div class="tray-icons">
+            <button class="tool" type="button" data-tool="cone" aria-pressed="false" aria-label="라바콘 문진" title="라바콘 문진"><img src="images/desk/tool-cone.svg" alt="" width="100" height="100"></button>
+            <button class="tool" type="button" data-tool="fence" aria-pressed="false" aria-label="데스크 펜스" title="데스크 펜스"><img src="images/desk/tool-fence.svg" alt="" width="100" height="100"></button>
+            <button class="tool tool--eraser" type="button" data-tool="eraser" aria-pressed="false" aria-label="패턴 포스트잇" title="패턴 포스트잇">
+              <img class="er-a" src="images/desk/tool-net-a.svg" alt="" width="66" height="47">
+              <span class="er-glass"></span>
+              <img class="er-b" src="images/desk/tool-net-b.svg" alt="" width="66" height="47">
+            </button>
+            <button class="tool tool--roll" type="button" data-tool="roll" aria-pressed="false" aria-label="보양롤" title="보양롤"><img src="images/desk/tool-roll.svg" alt="" width="21" height="63"></button>
+            <button class="tool tool--tape" type="button" data-tool="tape" aria-pressed="false" aria-label="마스킹 테이프" title="마스킹 테이프"><img src="images/desk/tool-ring.svg" alt="" width="87" height="100"></button>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Netlify Forms 백업용 숨은 양식 (화면에는 안 보임) — Netlify 가 이 양식을 보고 'guestbook' 칸을 만듭니다 -->
+  <form name="guestbook" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input name="bot-field"><input name="kind"><input name="no"><input name="name"><textarea name="text"></textarea><input name="color"><input name="at">
+  </form>
+  <script src="desk.js?v=54"></script>
+  <!-- 3D 의자: three.js (0.170.0) 는 vendor/three 폴더에 내려받아 둔 것을 씁니다 (인터넷 없어도 작동) -->
+  <script type="importmap">
+  {"imports":{"three":"./vendor/three/build/three.module.js",
+  "three/addons/":"./vendor/three/examples/jsm/"}}
+  </script>
+  <script type="module" src="desk-3d.js?v=5"></script>
+  <script src="nav.js?v=1"></script>
+  <script src="idle.js?v=3"></script>
+</body>
+</html>

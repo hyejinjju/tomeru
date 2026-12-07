@@ -1,0 +1,294 @@
+/* =========================================================
+   Application 상세 페이지 (참고: Acerbis 제품 상세)
+   12칸 그리드 — 화면 양옆 48px, 칸 사이 20px (style.css 의 --page-pad, --gap)
+   색·글꼴·여백 값은 style.css 의 :root 를 함께 씁니다.
+   ========================================================= */
+
+.page-app { --rule: 1px solid var(--grey20); }   /* Figma: 얇은 회색 선 */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ap-top {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  padding: 64px var(--page-pad) 0;
+}
+
+/* ---------- 1줄: 사진 (1–6칸) | 제품 이름 · 크기 · 바로가기 (7–12칸) ---------- */
+.ap-gallery { grid-column: 1 / 7; grid-row: 1; }
+.ap-slides {
+  position: relative;
+  aspect-ratio: 571 / 408;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--grey5);
+  overflow: hidden;
+}
+.ap-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+}
+.ap-slide.is-current { opacity: 1; }
+.ap-slide img { width: 100%; height: 100%; object-fit: cover; }
+.ap-slide--cutout img { object-fit: contain; padding: 7% 0 5%; }
+
+/* 오른쪽 6칸을 그대로 나눠 쓰는 묶음 (subgrid) */
+.ap-side {
+  grid-column: 7 / 13;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto 1fr;
+}
+.ap-head { grid-column: 1 / -1; }
+.ap-crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.ap-crumb img { width: 16px; height: 16px; }
+.ap-crumb a { transition: color 200ms var(--ease-out); }
+@media (hover: hover) { .ap-crumb a:hover { color: var(--pink); } }
+.ap-title {
+  margin: 16px 0 0;
+  font-family: "SUIT", var(--font);
+  font-size: clamp(28px, 2.1vw, 40px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 크기 그림 (10–12칸) — 사진 아래 끝에 맞춰. W 글자는 아래 줄까지 내려옵니다 */
+.ap-size {
+  grid-column: 4 / 7;
+  align-self: end;
+  position: relative;
+  width: min(261px, 62%);
+  margin: 40px 0 31px;
+}
+.ap-size-img { display: block; width: 100%; height: auto; }
+/* 라바콘 외 제품: 배경을 지운 사진을 회색 실루엣으로 */
+.ap-size-img--photo { filter: brightness(0) opacity(0.33); }
+/* 마스킹 테이프: 옆에서 본 테이프 (지름 40 : 높이 15) */
+.ap-size-tape {
+  display: block;
+  aspect-ratio: 40 / 15;
+  border-radius: 4px;
+  background: #aaa3a5;
+}
+.ap-dim b { white-space: nowrap; }
+.ap-dim { position: absolute; background: var(--black); }
+.ap-dim::before,
+.ap-dim::after { content: ""; position: absolute; background: var(--black); }
+.ap-dim b {
+  position: absolute;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+.ap-dim--h { top: 0; bottom: 0; right: -39px; width: 1px; }
+.ap-dim--h::before,
+.ap-dim--h::after { left: -5px; width: 11px; height: 1px; }
+.ap-dim--h::before { top: 0; }
+.ap-dim--h::after { bottom: 0; }
+.ap-dim--h b { left: 14px; top: 50%; transform: translateY(-50%); }
+.ap-dim--w { left: 0; right: 0; bottom: -29px; height: 1px; }
+.ap-dim--w::before,
+.ap-dim--w::after { top: -5px; width: 1px; height: 11px; }
+.ap-dim--w::before { left: 0; }
+.ap-dim--w::after { right: 0; }
+.ap-dim--w b { top: 15px; left: 50%; transform: translateX(-50%); }
+
+/* ---------- 2줄: 넘김 번호 (1–6칸) | 선 (7–12칸) ---------- */
+.ap-counter,
+.ap-rule {
+  grid-row: 2;
+  height: 52px;
+  border-bottom: var(--rule);
+}
+.ap-counter {
+  grid-column: 1 / 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 20px;
+  font-weight: 500;
+}
+.ap-count b { font-weight: 500; }
+.ap-arrows { display: flex; gap: 12px; }
+.ap-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: var(--arrow), pointer;
+  transition: transform 200ms var(--ease-out);
+}
+.ap-arrow img { width: 28px; height: 28px; }
+.ap-arrow:active { transform: scale(0.92); }
+.ap-rule { grid-column: 7 / 13; }
+
+/* ---------- 3줄: 설명 (1–6칸) | 정보 표 (7–9칸, 10–12칸) ---------- */
+.ap-desc { grid-column: 1 / 7; grid-row: 3; padding-top: 18px; }
+.ap-desc p {
+  max-width: 521px;
+  margin: 0 0 16px;
+  font-family: "SUIT", var(--font);
+  font-size: 16px;               /* Figma 라바콘 상세: 16px, 글 폭 521px */
+  font-weight: 500;
+  line-height: 1.6;
+  color: #454545;
+}
+.ap-desc p:last-child { margin-bottom: 0; }
+/* 설명 앞 작은 머리말 (소책자의 Concept / How to use) */
+.ap-desc-label { margin-right: 10px; font-weight: 600; color: var(--warm-grey-text); }
+
+.ap-meta {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px 16px;
+  align-content: start;
+  margin: 0;
+  padding-top: 18px;
+  font-size: 16px;               /* Figma: 16px, 이름 #919191 · 값 #454545 */
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+.ap-meta--a { grid-column: 7 / 10; }
+.ap-meta--b { grid-column: 10 / 13; row-gap: 12px; }
+.ap-meta dt { color: #919191; }
+.ap-meta dd { margin: 0; justify-self: start; color: #454545; }
+
+/* ---------- 4줄: 함께 쓰는 표지판 (7–12칸, 정보 표 아래) ---------- */
+.ap-signs-block {
+  grid-column: 7 / 13;
+  grid-row: 4;
+  margin-top: 68px;
+  padding-top: 20px;
+  border-top: var(--rule);
+}
+.ap-label {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ap-signs-block .ap-label { font-family: "SUIT", var(--font); font-size: 18px; color: #2b2b2b; }
+.ap-more .ap-label { font-family: "SUIT", var(--font); font-size: 20px; color: #2b2b2b; }
+.ap-signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 64px;
+  margin: 0;
+  padding: 35px 0 0;
+  list-style: none;
+}
+.ap-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.ap-sign img { width: 140px; height: 140px; }
+.ap-sign p { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: -0.02em; color: #919191; white-space: nowrap; }
+
+/* ---------- 다른 Application (나머지 중 4개를 무작위로 — script 는 페이지 아래) ---------- */
+.ap-more {
+  margin: 200px 0 160px;
+  padding: 0 var(--page-pad);
+}
+.ap-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 48px;
+  margin-top: 24px;
+}
+/* 다섯 개 중 하나는 숨겨 둠 (스크립트가 없을 때는 앞의 4개) */
+.ap-card:nth-child(n + 5) { display: none; }
+.ap-cards.is-shuffled .ap-card { display: block; }
+.ap-cards.is-shuffled .ap-card[hidden] { display: none; }
+.ap-card-img {
+  aspect-ratio: 1;
+  background: #fafafa;
+  overflow: hidden;
+}
+.ap-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10%;
+  transition: transform 500ms var(--ease-out);
+}
+@media (hover: hover) {
+  .ap-card:hover .ap-card-img img { transform: translateY(-6px); }
+  .ap-card:hover .ap-card-name { color: var(--pink); }
+}
+.ap-card-no,
+.ap-card-kr {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--warm-grey-text);
+}
+.ap-card-no { margin-top: 20px; }
+.ap-card-name {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: color 300ms var(--ease-out);
+}
+
+/* ===== 화면 크기별 조정 ===== */
+@media (max-width: 1000px) {
+  .ap-top { grid-template-columns: minmax(0, 1fr); padding-bottom: 120px; }
+  .ap-side { display: contents; }
+  .ap-top > *,
+  .ap-side > * { grid-column: 1 / -1; grid-row: auto; }
+  .ap-head { order: 1; margin-bottom: 32px; }
+  .ap-gallery { order: 2; }
+  .ap-counter { order: 3; }
+  .ap-desc { order: 4; }
+  .ap-meta--a { order: 5; }
+  .ap-meta--b { order: 6; padding-top: 6px; }
+  .ap-size { order: 7; margin: 56px 0 64px; }
+  .ap-rule { display: none; }
+  .ap-signs-block { order: 10; }
+  .ap-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
+}
+
+@media (max-width: 800px) {
+  .ap-crumb, .ap-counter, .ap-meta, .ap-label { font-size: 16px; }
+  .ap-cards { gap: 28px 12px; }
+  .ap-card-name { font-size: 17px; }
+  .ap-desc p { font-size: 17px; }
+  .ap-meta { grid-template-columns: 80px 1fr; }
+  .ap-sign img { width: 110px; height: 110px; }
+  .ap-sign p { font-size: 15px; }
+}
+
+/* 정보 표 안 빈칸 점선이 서로 겹치지 않게 */
+.ap-meta .todo { outline-offset: 3px; }
+
+/* 사진이 한 장일 때 화살표 숨김 */
+.ap-arrows[hidden] { display: none; }

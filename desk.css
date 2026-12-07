@@ -1,0 +1,483 @@
+/* =========================================================
+   Desk 페이지
+   1. 전경 (멀리서 본 책상, 3D 의자)  →  누르면
+   2. 다이어리 화면 (Figma 'Desk' 1920 × 1258 을 그대로 옮긴 판)
+   ========================================================= */
+.page-desk {
+  --bg: #aaa3a5;                   /* 키컬러 grey (Figma #AAA3A5) — 데스크 페이지 바탕 */
+  --on-bg: #2e2a2c;                /* 바탕 위에 바로 놓이는 글자 (#AAA3A5 위 5.6:1) */
+  --pink: #da84a5;                 /* primary_pink100 */
+  --pink-light: #f8d5e3;           /* primary_pink */
+  --pink-ink: #a84d72;             /* 흰 바탕 위 핑크 글자 (5:1) */
+  --ink: #454545;                  /* grey70 */
+  --nav-ink: #7a7375;              /* 메뉴 글자 (Figma #aaa3a5 보다 조금 진하게 — 읽기 쉽게) */
+  --cam: 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  background: var(--bg);
+}
+.page-desk .site-header { color: var(--on-bg); }  /* 흰 글자는 #AAA3A5 위에서 너무 흐려서 진한 글자 (로고만 흰색) */
+
+/* 화면 한 장 — 키컬러 단색 바탕 */
+.desk {
+  position: relative;
+  height: 100vh; height: 100svh; min-height: 640px;
+  overflow: hidden;
+  font-family: "SUIT", var(--font);
+  background: var(--bg);
+}
+
+/* ===== 2. 다이어리 화면 =====
+   .stage 는 Figma 와 같은 1920 × 1258 크기. desk.js 가 화면에 맞게 배율(--s)을 정합니다. */
+.stage-wrap {
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 700ms var(--ease-out);
+}
+.stage {
+  position: absolute; left: 50%; top: 0;
+  width: 1920px; height: 1258px;
+  transform-origin: 50% 0;
+  transform: translateX(-50%) scale(var(--s, 0.8));
+}
+.desk.is-entered .stage-wrap { opacity: 1; pointer-events: auto; }
+
+/* 노트 뒤 흐린 그림자 (Figma: #979193, 8.5px 흐림) */
+.note-shadow {
+  position: absolute; left: 375px; top: 205px; width: 1169px; height: 827px;
+  background: #979193; filter: blur(8.5px);
+}
+/* 스프링 노트 (Figma: 1172 × 850, 가운데) */
+.note {
+  position: absolute; left: 374px; top: 184px;
+  width: 1172px; height: 850px;
+}
+.note-img { display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; }
+/* 줄 위에 글쓰기 — 줄 간격 26.9px, 첫 줄 65px, 한 쪽 25줄 (노트 사진에서 잰 값)
+   글자는 줄 바로 위에 앉도록 줄 칸 안에서 아래쪽에 맞춥니다 */
+.note-text {
+  position: absolute; top: 65px; height: calc(26.9px * 25);
+  padding: 0; border: 0; resize: none; overflow: hidden;
+  background: transparent;
+  font: inherit; font-size: 17px; font-weight: 500; line-height: 26.9px; color: var(--ink);
+  outline: none; caret-color: var(--pink-ink);
+  transition: color 600ms, opacity 250ms;
+}
+.note-text--l { left: 46px; width: 486px; }
+.note-text--r { left: 646px; width: 470px; }
+/* 책장 넘기기 — 스프링(576px)을 축으로 한 장이 돌아갑니다 (desk.js 6번) */
+/* 노트는 겹침 판을 따로 만들지 않음 → 노트 위 도구와 메모지가 같은 판에서 "최신이 위로" 쌓임 (원근은 넘기는 종이에) */
+.leaf {
+  position: absolute; z-index: 2; top: 14px; height: 796px;
+  transform-style: preserve-3d; pointer-events: none;
+}
+.leaf--next { left: 589px; width: 559px; transform-origin: -13px 50%; }
+.leaf--prev { left: 4px; width: 559px; transform-origin: 572px 50%; }
+.leaf-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background-image: url("images/desk/notebook-open.png");
+  background-size: 1172px 850px; background-repeat: no-repeat;
+  box-shadow: 0 6px 18px rgba(58, 48, 52, 0.18);
+}
+.leaf-back { transform: rotateY(180deg); }
+.leaf-text {
+  position: absolute; top: 51px; width: 480px; height: calc(26.9px * 25); overflow: hidden;
+  font-size: 17px; font-weight: 500; line-height: 26.9px; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+/* 쪽 번호 탭 (Figma: 노트 아래쪽 양 끝, 핑크 종이 탭) — 오른쪽은 지금 쪽 번호 */
+.page-tab {
+  position: absolute; z-index: 3; top: 744px; width: 59.4px; height: 44.5px;
+  padding: 0; border: 0; cursor: var(--arrow), pointer;
+  background: url("images/desk/page-tab.svg") center / 100% 100% no-repeat;
+}
+.page-tab--prev { left: 16px; }
+.page-tab--next { left: 1089px; transform: scaleX(-1); }
+.page-tab[hidden] { display: none; }
+.page-tab span {
+  position: absolute; top: 9px;
+  font-family: var(--font); font-size: 25.5px; line-height: 1; color: #fff;
+}
+.page-tab--prev span { left: 7px; }                 /* Figma '02' 자리 */
+.page-tab--next span { left: 2px; transform: scaleX(-1); }   /* 탭은 뒤집혀 있어서 글자만 다시 바로 */
+.page-tab--next.is-last { cursor: var(--arrow), default; }
+.page-tab:disabled { cursor: var(--arrow), default; }
+.page-tab:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 2px; }
+
+/* 설명서 — 반투명 종이 (Figma: 618 × 789, 노트 오른쪽 위에 겹침) */
+.manual {
+  position: absolute; z-index: 3; left: 1048px; top: 276px;
+  width: 618px; height: 789px; overflow: hidden; cursor: var(--arrow), pointer;
+  background: rgba(248, 248, 248, 0.5);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: -1px 5px 10px rgba(120, 120, 120, 0.32);
+  transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.manual-toggle {
+  display: flex; align-items: baseline; justify-content: space-between;
+  width: 100%; padding: 17px 30px 0 24px; border: 0; background: none;
+  text-align: left; cursor: var(--arrow), pointer; color: #000;
+}
+.manual-title { font-family: var(--font); font-size: 40px; font-weight: 500; line-height: 1.4; }
+.manual-toggle:focus-visible { outline: 1px dashed var(--ink); outline-offset: -6px; }
+.manual-body { position: absolute; left: 148px; top: 135px; width: 440px; transition: opacity 400ms; }
+.manual-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 30px 0; border-bottom: 1px solid #c4c4c4;
+}
+.manual-row:first-child { padding-top: 0; }
+.manual-row:last-child { border-bottom: 0; }
+.manual-label { display: flex; gap: 17px; width: 100px; margin: 0; font-family: var(--font); font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--ink); }
+.manual-label span { color: var(--pink-ink); }
+.manual-text { width: 252px; }
+.manual-text p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.manual-text .manual-lead { margin-bottom: 6px; font-weight: 600; color: #2b2b2b; }
+/* 누르면 오른쪽으로 비스듬히 빠짐 (Figma 'Desk_메뉴얼 가려졌을 때': 3.47° 기울어 왼쪽 일부만 보임) */
+.manual.is-folded { transform: translate(706px, 170px) rotate(3.47deg); }
+
+/* 도구 트레이 (Figma: 아래 가운데) */
+.tray {
+  position: absolute; z-index: 100000; left: calc(50% + 0.5px); top: 1125px;
+  display: flex; align-items: center;
+  border: 1px solid #787878; border-radius: 4px; overflow: hidden;
+  box-shadow: 0 3px 10.9px #8a7d81;
+  transform: translateX(-50%);
+  background: #fff;
+}
+.tray-icons { display: flex; align-items: center; padding: 0 8px 0 20px; background: #fff; }
+.tool {
+  position: relative; display: block; height: 100px; padding: 0; border: 0;
+  background: none; cursor: var(--arrow), pointer;
+  transition: transform 200ms var(--ease-out), background 200ms;
+}
+.tool img { display: block; }
+.tool:hover { transform: translateY(-4px); }
+/* 켠 도구: 칸 바탕은 그대로, 아이콘만 진한 핑크 (Figma Component 1 · Property 1=select) — desk.js 가 *-on.svg 로 바꿈 */
+.tool:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: -2px; }
+/* 포스트잇 묶음 (왼쪽 큰 칸) */
+.tool--postit { width: 170px; overflow: hidden; border-right: 1px solid #aaa3a5; background: #fff; }
+.pi { position: absolute; width: 72px; height: 72px; background: var(--pink); box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25); }
+.pi--1 { left: 30px; top: 53px; rotate: -14.2deg; }
+.pi--2 { left: 34px; top: 30px; rotate: -8deg; }
+.pi--3 { left: 47px; top: 19px; width: 85px; height: 85px; background: linear-gradient(139deg, #f5afca 2%, var(--pink) 90%); }
+.tool--eraser { width: 106px; overflow: hidden; }
+.tool--eraser .er-a { position: absolute; left: 37px; top: 30px; width: 66px; }
+.tool--eraser .er-glass { position: absolute; left: 31px; top: 25px; width: 66px; height: 46px; rotate: -4deg; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.tool--eraser .er-b { position: absolute; left: 30px; top: 24px; width: 66px; rotate: -4deg; }
+.tool--roll { width: 92px; }
+.tool--roll img { position: absolute; left: calc(50% + 11px - 10px); top: 18px; }
+.tool--tape { width: 87px; }
+
+/* 다이어리에서 전경으로 — Figma 왼쪽 위 쉐브론 (57px) */
+.back-desk {
+  position: absolute; z-index: 100000; left: 77px; top: 84px; width: 57px; height: 57px;
+  padding: 0; border: 0; background: none; cursor: var(--arrow), pointer;
+}
+.back-desk img { display: block; width: 100%; height: 100%; }
+.back-desk:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 2px; }
+/* 다이어리 화면에서는 위 메뉴를 숨김 (Figma 처럼) */
+body:has(.desk.is-entered) .site-header { opacity: 0; pointer-events: none; }
+
+/* ===== 도구 효과 (모두 노트 기준 위치) ===== */
+/* 데스크 펜스: Figma 자리(383 × 249, 왼쪽 265 · 위 810)에 홈과 같은 사진이 나타남 — 기능은 없고 옮기기·버리기만 */
+.fx-fence {
+  position: absolute; left: 265px; top: 810px; width: 383px; height: 249px; max-width: none;
+  object-fit: fill; pointer-events: none;
+  opacity: 0; translate: 0 -30px;
+  transition: opacity 400ms var(--ease-out), translate 500ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  filter: drop-shadow(0 14px 12px rgba(58, 48, 52, 0.25));
+}
+.desk.use-fence .fx-fence { opacity: 1; translate: 0 0; }
+
+/* 라바콘: 왼쪽 쪽 위쪽에 툭 떨어집니다 */
+.fx-cone {
+  position: absolute; z-index: 2; left: 250px; top: -86px;
+  width: 170px; height: auto; aspect-ratio: 303 / 415; object-fit: fill;   /* 홈과 같은 비율 */
+  pointer-events: none;
+  opacity: 0; translate: 0 -60px;
+  transition: opacity 500ms var(--ease-out), translate 650ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  filter: drop-shadow(0 18px 14px rgba(58, 48, 52, 0.3));
+}
+.desk.use-cone .fx-cone { opacity: 1; translate: 0 0; }
+
+/* 보양롤: 도구를 켜고 노트 위를 끌면 그 길이만큼 테이프가 붙습니다
+   - 테이프 폭은 90px, 위 30% 는 핑크 띠, 나머지는 반투명 흰 필름 (사진 '보양롤 뜯어진거' 참고)
+   - 붙은 자리 아래는 살짝 흐려지고 밝아져 반투명하게 비칩니다
+   - 양쪽 끝은 손으로 뜯은 것처럼 들쭉날쭉 (desk.js 가 매번 다르게 만듦) */
+.roll-layer { position: absolute; inset: 0; pointer-events: none; }   /* 겹침 판 없음 — 안의 테이프가 다른 도구·메모지와 순서를 겨룸 */
+.desk.use-roll .roll-layer { pointer-events: auto; cursor: none; touch-action: none; }
+.roll-tape {
+  position: absolute; height: 90px; margin-top: -45px;
+  transform-origin: 0 50%;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 60%),   /* 은은한 광택 */
+    linear-gradient(to bottom, rgba(214, 118, 152, 0.82) 0 30%, rgba(250, 246, 245, 0.62) 30% 100%);
+  backdrop-filter: blur(1.8px) brightness(1.05);
+  -webkit-backdrop-filter: blur(1.8px) brightness(1.05);
+}
+.roll-cursor {
+  position: absolute; z-index: 100003; left: 0; top: 0; width: 45px; height: auto;
+  will-change: transform;                  /* 움직일 때 다시 그리지 않고 자리만 옮김 → 잔상 없음 */
+  transform-origin: 22.5px 45px;           /* 롤러 몸통 가운데 */
+  pointer-events: none; display: none;     /* 보양롤을 켜고 노트 위에 있을 때만 보임 */
+  filter: drop-shadow(0 8px 8px rgba(58, 48, 52, 0.3));
+}
+.desk.use-roll .roll-layer.is-hover .roll-cursor { display: block; }
+/* 붙이는 중(늘어나는 중)에는 뒤 흐림을 잠시 끔 — 흐림 가장자리가 선처럼 남는 잔상 방지 */
+.roll-tape.is-drawing { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ===== 방명록 메모지 (Figma 'Component') ===== */
+/* 색 고르기 — color_default(아무것도 안 고름) / color_select(고른 칸에 연회색 바탕) */
+.postit-colors {
+  position: absolute; z-index: 100001; left: 547px; top: 1045px;
+  display: flex; gap: 10px; padding: 8px 12px;
+  border-radius: 20px; background: #fff;
+  filter: drop-shadow(0 2px 3.5px rgba(90, 90, 90, 0.25));
+  opacity: 0; translate: 0 10px; pointer-events: none;
+  transition: opacity 250ms var(--ease-out), translate 250ms var(--ease-out);
+}
+.desk.is-memo .postit-colors { opacity: 1; translate: 0 0; pointer-events: auto; }
+.postit-colors button {
+  width: 74px; height: 51px; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; cursor: var(--arrow), pointer;
+}
+.postit-colors button[aria-checked="true"] { background: var(--grey5, #f3f3f5); }
+.postit-colors img { display: block; }
+.postit-colors button:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 1px; }
+
+/* 메모지 색 4가지 (Figma: #F8D5E3 / #DA84A5 / #AAA3A5 / 반투명) */
+.memo, .memo-ghost { --memo: #f8d5e3; }
+[data-color="pink"]  { --memo: #da84a5; }
+[data-color="grey"]  { --memo: #aaa3a5; }
+/* 반투명 (Figma 가장 오른쪽): 채움 #F3F3F5 1%, 안쪽 선 1px #DEDEDE, 배경 흐림 10, 그림자 0 4 4 7% */
+.memo[data-color="clear"], .memo-ghost[data-color="clear"] {
+  --memo: rgba(243, 243, 245, 0.01);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  box-shadow: inset 0 0 0 1px #dedede, 0 4px 4px rgba(0, 0, 0, 0.07);
+}
+.memo-ghost[data-color="clear"] { opacity: 0.6; }   /* 30% 로는 거의 안 보여서 반투명 메모지만 조금 진하게 */
+
+/* 색을 고르면 마우스를 따라다니는 30% 메모지 — 누르면 그 자리에 100% 로 붙음 */
+.memo-ghost {
+  position: absolute; z-index: 100002; left: 0; top: 0; width: 180px; height: 180px;
+  background: var(--memo); opacity: 0.3; pointer-events: none; display: none;
+}
+.desk.is-placing .memo-ghost { display: block; }
+.desk.is-placing .stage { cursor: var(--arrow), copy; }
+
+/* 붙인 메모지 — 180 × 180, 안쪽 여백 15px (글이 길면 세로로만 늘어남, 여백은 그대로) */
+.memo-layer { position: absolute; inset: 0; pointer-events: none; }   /* 겹침 판 없음 */
+.desk.is-placing .memo-layer { pointer-events: auto; z-index: 99999; }   /* 붙이는 동안만 맨 위에서 누름을 받음 */   /* 붙이는 동안엔 노트·메뉴얼 대신 이 판이 누름을 받음 */
+.memo {
+  position: absolute; width: 180px; min-height: 180px; padding: 14px 15px 15px;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--memo); pointer-events: auto;
+  font-family: var(--font); font-weight: 400; font-size: 14px; line-height: 1.5; color: #2b2b2b;
+  box-shadow: 0 2px 6px rgba(58, 48, 52, 0.12);
+}
+.memo.is-new { animation: memo-stick 260ms var(--ease-out); }
+@keyframes memo-stick { from { transform: scale(1.06); box-shadow: 0 10px 18px rgba(58, 48, 52, 0.2); } }
+.memo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.memo-name, .memo-text {
+  padding: 0; border: 0; background: none; outline: none;
+  font: inherit; color: inherit; resize: none; overflow: hidden;
+}
+.memo-name { flex: 1; min-width: 0; height: 21px; }
+.memo-text { width: 100%; min-height: 123px; }            /* Figma 내용 칸 123px */
+.memo-name::placeholder, .memo-text::placeholder { color: #787878; opacity: 1; }
+.memo-foot { display: none; justify-content: space-between; align-items: center; font-size: 10px; line-height: 1.5; color: #787878; white-space: nowrap; }
+.memo.is-done .memo-foot { display: flex; }
+.memo.is-done { padding-bottom: 9px; }              /* Figma: 위 14 · 아래 9 → 180 */
+.memo.is-done .memo-text { min-height: 105px; }       /* Figma: 다 쓴 상태는 글 칸 105 + 아래 번호 줄 */
+.memo:focus-within { box-shadow: 0 0 0 2px rgba(168, 77, 114, 0.35), 0 2px 6px rgba(58, 48, 52, 0.12); }
+/* 끌어서 옮기기 */
+.memo { cursor: var(--arrow), grab; touch-action: none; }
+.memo.is-dragging { cursor: var(--arrow), grabbing; box-shadow: 0 12px 22px rgba(58, 48, 52, 0.22); transform: rotate(-1.5deg); }
+.memo:not(.is-done) .memo-name, .memo:not(.is-done) .memo-text { cursor: text; }
+/* 다 쓴 메모지는 고칠 수 없게 (다른 관람객이 지우지 않도록) */
+.memo.is-done .memo-name, .memo.is-done .memo-text { pointer-events: none; }
+
+/* 마스킹 테이프: 노트 위 두 모서리에 붙습니다 */
+.fx-tape {
+  position: absolute; z-index: 2; top: -8px; width: 150px; height: 34px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(218, 132, 165, 0.72) 0 14px, rgba(255, 255, 255, 0.55) 14px 22px);
+  opacity: 0; clip-path: inset(0 100% 0 0);
+  transition: opacity 300ms var(--ease-out), clip-path 600ms var(--ease-out);
+}
+.fx-tape--l { left: -40px; rotate: -30deg; }
+.fx-tape--r { right: -40px; rotate: 30deg; }
+.desk.use-tape .fx-tape { opacity: 1; clip-path: inset(0 0 0 0); }
+.desk.use-tape .fx-tape--r { transition-delay: 200ms; }
+
+/* (세 번째 도구는 이제 패턴 포스트잇 — 글씨를 흐리게 하던 효과는 없앰) */
+
+/* ===== 전경 (멀리서 본 책상, 3D) =====
+   끌어서 ±30° 돌릴 수 있고, 의자를 누르면 책상 쪽으로 들어갑니다.
+   다이어리를 누르면 그쪽으로 확대되며 사라지고, 플랫한 다이어리 화면이 나타납니다. */
+.overview {
+  position: absolute; inset: 0; z-index: 5;
+  transition: transform var(--cam), opacity 700ms var(--ease-out);
+}
+/* 3:2 판 — 로컬 3D 캔버스와 온라인 각도별 이미지가 같은 크기로 놓이는 자리 */
+.ov-stage {
+  position: absolute; left: 50%; top: 96px;
+  height: calc(100% - 160px); max-width: 100%; aspect-ratio: 3 / 2;
+  transform: translateX(-50%);
+  cursor: var(--arrow), grab; touch-action: pan-y;
+}
+.ov-stage.is-dragging { cursor: var(--arrow), grabbing; }
+.ov-stage:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
+.ov-canvas, .ov-frame { position: absolute; inset: 0; display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+/* 다이어리·의자 위의 투명 버튼 (위치는 스크립트가 매번 맞춤) */
+.ov-hit { position: absolute; padding: 0; border: 0; background: none; cursor: var(--arrow), pointer; }
+.ov-hit:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
+.ov-hint {
+  position: absolute; left: 0; right: 0; bottom: 28px; margin: 0;
+  text-align: center; font-size: 15px; font-weight: 500; color: var(--on-bg);
+}
+.desk.is-entered .overview { opacity: 0; transform: scale(3.2); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .overview, .stage-wrap, .manual { transition-duration: 1ms; }
+  .fx-fence, .fx-cone, .fx-tape { transition-duration: 1ms; }
+}
+
+/* 전체 내려받기 버튼은 숨김 (Shift + Alt + D) */
+.stack-export[hidden] { display: none; }
+
+/* ===== 휴지통 (Figma: 60px, 도구 막대 오른쪽 옆) =====
+   책상 위 도구 효과는 끌어서 옮길 수 있고, 휴지통에 놓으면 사라집니다 (desk.js 7번) */
+.trash {
+  position: absolute; z-index: 100000; left: 1327px; top: 1147px; width: 60px; height: 60px;
+  transition: transform 200ms var(--ease-out);
+}
+.trash img { display: block; width: 100%; height: 100%; }
+.desk.is-trashing .trash { transform: scale(1.08); }
+.trash.is-over { transform: scale(1.22) rotate(-6deg); }
+.trash.is-over img { filter: drop-shadow(0 0 6px rgba(218, 132, 165, 0.9)); }
+.trash.is-gulp { animation: trash-gulp 360ms var(--ease-out); }
+@keyframes trash-gulp { 40% { transform: scale(1.3) rotate(4deg); } }
+
+/* 끌 수 있는 도구 효과: 켜져 있을 때만 잡힘 */
+.desk.use-cone .fx-cone,
+.desk.use-tape .fx-tape,
+.roll-tape { pointer-events: auto; cursor: var(--arrow), grab; touch-action: none; }
+.desk.use-fence .fx-fence { pointer-events: auto; cursor: var(--arrow), grab; touch-action: none; }
+.is-grabbed { transition: none !important; cursor: var(--arrow), grabbing !important; filter: drop-shadow(0 10px 12px rgba(58, 48, 52, 0.25)); }
+.is-trashed { transition: opacity 300ms var(--ease-out), scale 300ms var(--ease-out) !important; opacity: 0 !important; scale: 0.2 !important; }
+
+/* 라바콘에 눌린 메모지를 움직이려 하면 살짝 흔들림 */
+.memo.is-pinned { animation: memo-pinned 320ms var(--ease-out); }
+@keyframes memo-pinned { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+
+/* ===== 도구 사용설명서 (Figma '라바콘 사용설명서': 517 × 728, 노트 왼쪽에 겹침) =====
+   라바콘을 켜면 나타나고(.use-cone), 라바콘을 처음 움직이면 노트 뒤로 쏙 들어감(.is-tucked) */
+.tool-guide {
+  position: absolute; z-index: 50000; left: 44px; top: 184px; width: 517px; height: 728px;
+  display: flex; flex-direction: column; gap: 40px;
+  margin: 0; padding: 30px 40px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(2.75px); -webkit-backdrop-filter: blur(2.75px);
+  box-shadow: 0 4px 5.2px rgba(140, 130, 133, 0.24);
+  font-family: "Pretendard", var(--font); font-weight: 500;
+  opacity: 0; translate: -40px 0; pointer-events: none;
+  transition: opacity 400ms var(--ease-out), translate 600ms var(--ease-out);
+}
+.tool-guide.is-open { opacity: 1; translate: 0 0; pointer-events: auto; }
+/* 숨으면 노트 뒤로 들어가되 왼쪽으로 90px 정도 삐져나옴 → 누르면 다시 앞으로 */
+.tool-guide.is-tucked { z-index: -1 !important; translate: 240px 0 !important; transition: translate 700ms var(--ease-out); cursor: var(--arrow), pointer; }
+@media (hover: hover) { .tool-guide.is-tucked:hover { translate: 225px 0 !important; } }
+.tg-title { margin: 0; font-family: "SUIT", var(--font); font-size: 36px; font-weight: 600; line-height: 1.4; color: #000; }
+.tg-info { margin: 0; padding-bottom: 24px; border-bottom: 1px solid #ababab; display: flex; flex-direction: column; gap: 12px; }
+.tg-info div { display: flex; gap: 16px; font-size: 20px; line-height: 1.5; letter-spacing: -0.02em; }
+.tg-info dt { width: 96px; color: #919191; }
+.tg-info dd { margin: 0; color: #454545; white-space: nowrap; }
+.tg-desc { margin: -28px 0 0; font-size: 20px; line-height: 1.6; color: #454545; }   /* Figma: 정보와 설명 사이 12px */
+.tg-desc b { font-weight: 600; color: #7a7375; }
+.tg-tip { margin: -28px 0 0; padding: 0 12px 6px; background: #fff; font-size: 20px; line-height: 1.6; color: #da84a5; }
+.tg-tip span { font-size: 30px; line-height: 0.5; }
+/* 아래 실루엣 — Figma '도구 사용설명서' 그대로: 273 × 273 칸 (펜스만 425 × 273), 칸 안 위치는 SVG 에 들어 있음 */
+.tg-img { position: relative; flex: none; width: 273px; height: 273px; margin-top: 10px; }
+.tg-img--wide { width: 425px; }
+.tg-img > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* 패턴 포스트잇: 그물 두 장 + 사이 반투명 막 (Figma: 211 × 150, 위 장은 -4° 기울임) */
+.tg-img--net > img, .tg-img--net .tn-glass { position: absolute; width: 211px; height: 150px; }
+.tg-img--net .tn-a { left: 44px; top: 64px; }
+.tg-img--net .tn-glass { left: 19px; top: 59px; width: 210px; height: 147px; rotate: -4deg; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.tg-img--net .tn-b { left: 19px; top: 58px; rotate: -4deg; }
+
+/* ===== 마스킹 테이프 (Figma '마스킹 종류 선택' · '마스킹 테이프 그래픽') ===== */
+.tape-types {
+  position: absolute; z-index: 100001; left: 1160px; top: 1045px;
+  display: flex; gap: 10px; padding: 8px 12px;
+  border-radius: 20px; background: #fff;
+  filter: drop-shadow(0 2px 3.5px rgba(90, 90, 90, 0.25));
+  opacity: 0; translate: 0 10px; pointer-events: none;
+  transition: opacity 250ms var(--ease-out), translate 250ms var(--ease-out);
+}
+.desk.use-tape .tape-types { opacity: 1; translate: 0 0; pointer-events: auto; }
+.tape-types button {
+  position: relative; width: 74px; height: 51px; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  background: #fff; cursor: var(--arrow), pointer;
+}
+.tape-types button[aria-checked="true"] { background: var(--grey5, #f3f3f5); }
+.tape-types button:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 1px; }
+.tt { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; }
+.tt--dots { height: 29px; background: url("images/desk/tape-dots.png") left center / auto 100% repeat-x, rgba(255, 255, 255, 0.41); }
+.tt--strips { height: 31px; background: url("images/desk/tape-strips.png") left center / auto 100% no-repeat; }
+
+/* 붙은 테이프 — 끈 길이만큼 늘어남 (점무늬 78px 높이, 뜯은 띠 83px 높이: Figma 그대로) */
+.tape-layer { position: absolute; inset: 0; pointer-events: none; }
+.mtape {
+  position: absolute; left: 0; top: 0; transform-origin: 0 50%;
+  pointer-events: auto; cursor: var(--arrow), grab; touch-action: none;
+}
+.mtape--dots {
+  height: 78px; margin-top: -39px;
+  background: url("images/desk/tape-dots.png") left center / auto 100% repeat-x, rgba(255, 255, 255, 0.41);
+  backdrop-filter: blur(2.6px); -webkit-backdrop-filter: blur(2.6px);
+}
+.mtape--strips {
+  height: 83px; margin-top: -41.5px;
+  background: url("images/desk/tape-strips.png") left center / auto 100% repeat-x;
+}
+.mtape.is-drawing { backdrop-filter: none; -webkit-backdrop-filter: none; cursor: var(--arrow), crosshair; }
+.desk.is-taping .stage { cursor: var(--arrow), crosshair; }
+
+/* ===== 패턴 포스트잇 (Figma '포스트잇 종류 선택' · '포스트잇 그래픽') ===== */
+.pad-types {
+  position: absolute; z-index: 100001; left: 887px; top: 1045px;
+  display: flex; gap: 10px; padding: 8px 12px;
+  border-radius: 20px; background: #fff;
+  filter: drop-shadow(0 2px 3.5px rgba(90, 90, 90, 0.25));
+  opacity: 0; translate: 0 10px; pointer-events: none;
+  transition: opacity 250ms var(--ease-out), translate 250ms var(--ease-out);
+}
+.desk.use-eraser .pad-types { opacity: 1; translate: 0 0; pointer-events: auto; }
+.pad-types button {
+  position: relative; width: 74px; height: 51px; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  display: grid; place-items: center; background: #fff; cursor: var(--arrow), pointer;
+}
+.pad-types button[aria-checked="true"] { background: var(--grey5, #f3f3f5); }
+.pad-types button:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 1px; }
+.pad-types img { display: block; }
+.pad-types .pp-2 { width: 57px; height: 42.4px; }
+.pad-types .pp-4 { width: 50.9px; height: 35.9px; rotate: -5.73deg; }
+
+/* 붙은 포스트잇 — 큰 것 283 × 201, 미니 143 × 201 (Figma 그대로) */
+.pad, .pad-ghost { position: absolute; left: 0; top: 0; height: 201px; overflow: hidden; }
+.pad--net, .pad--punch { width: 283px; }
+.pad--net-mini, .pad--punch-mini { width: 143px; }
+.pad--net, .pad--punch, .pad--punch-mini {
+  background-color: rgba(255, 255, 255, 0.51);
+  backdrop-filter: blur(2.65px); -webkit-backdrop-filter: blur(2.65px);
+}
+.pad::before { content: ""; position: absolute; left: 0; top: 0; height: 201px; background-repeat: no-repeat; background-size: 100% 100%; }
+.pad--net::before { width: 284.5px; background-image: url("images/desk/pad-net.svg"); }
+.pad--punch::before, .pad--punch-mini::before { width: 283px; height: 201.4px; background-image: url("images/desk/pad-punch.svg"); }
+.pad--net-mini::before { width: 143px; background-image: url("images/desk/pad-net-mini.svg"); }
+.pad { pointer-events: auto; cursor: var(--arrow), grab; touch-action: none; }
+.pad-ghost { z-index: 100002; opacity: 0.5; pointer-events: none; display: none; }
+.pad-ghost::before { content: ""; position: absolute; left: 0; top: 0; height: 201px; background-repeat: no-repeat; background-size: 100% 100%; }
+.desk.is-padding .pad-ghost { display: block; }
+.desk.is-padding .stage { cursor: var(--arrow), copy; }
+.pad.is-new { animation: memo-stick 260ms var(--ease-out); }

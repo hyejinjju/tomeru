@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masking Tape — Tomeru</title>
+  <meta name="description" content="작업 영역을 구분하고 보호하는 마스킹 테이프입니다.">
+
+  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="application.css?v=12">
+</head>
+<body class="page-app">
+
+  <!-- ===== 상단 메뉴 ===== -->
+  <header class="site-header site-header--dark">
+    <div class="nav-group">
+      <a href="about.html">About</a>
+    </div>
+    <a class="logo" href="index.html" aria-label="Tomeru 홈">
+      <img src="images/logo-wordmark.svg" alt="Tomeru" width="131" height="29">
+    </a>
+    <nav class="nav-group" aria-label="주요 메뉴">
+      <a href="desk.html">Desk</a>
+      <a href="index.html#products" aria-current="page">Application</a>
+    </nav>
+  </header>
+
+  <!--
+    제품 상세 페이지 (참고: Acerbis 제품 상세)
+    - [ ] 와 회색 점선 칸(class="todo")은 아직 정하지 않은 정보입니다. 채운 뒤 class="todo" 를 지우세요.
+  -->
+  <main>
+
+    <!-- ===== 사진 · 제품 이름 · 크기 · 정보 (12칸 그리드, 참고: Acerbis 제품 상세)
+         1줄: 사진 (1–6칸) | 제품 이름 · 크기 그림 (7–12칸)
+         2줄: 1/N 넘김 (1–6칸) | 선 (7–12칸)
+         3줄: 설명 (1–6칸) | 정보 표 (7–9칸, 10–12칸)
+         4줄: (비움)        | 함께 쓰는 표지판 (7–12칸)
+         ※ 이 페이지는 6개 상세 페이지가 같은 틀을 씁니다. 글만 바꾸면 됩니다. -->
+    <section class="ap-top">
+
+      <!-- 사진 넘겨 보기: 사진을 더하려면 <li> 를 하나 더 만드세요 -->
+      <div class="ap-gallery" aria-roledescription="사진 넘겨 보기" aria-label="Masking Tape 사진">
+        <ul class="ap-slides">
+          <li class="ap-slide is-current ap-slide--cutout">
+            <img src="images/product-tape.png" alt="손으로 풀고 있는 마스킹 테이프" width="1024" height="683">
+          </li>
+        </ul>
+      </div>
+
+      <div class="ap-counter">
+        <span class="ap-count" aria-live="polite"><b id="apIndex">1</b>/<span id="apTotal">1</span></span>
+        <span class="ap-arrows">
+          <button type="button" class="ap-arrow" id="apPrev" aria-label="이전 사진">
+            <img src="images/icon-chevron-right.svg" alt="" width="28" height="28" style="transform: scaleX(-1)">
+          </button>
+          <button type="button" class="ap-arrow" id="apNext" aria-label="다음 사진">
+            <img src="images/icon-chevron-right.svg" alt="" width="28" height="28">
+          </button>
+        </span>
+      </div>
+
+      <!-- 오른쪽 위 (7–12칸): 제품 이름 / 크기 그림 -->
+      <div class="ap-side">
+      <div class="ap-head">
+        <p class="ap-crumb">
+          <a href="index.html#products">Application</a>
+          <img src="images/icon-chevron-right.svg" alt="" width="16" height="16">
+          <span>03</span>
+        </p>
+        <h1 class="ap-title">Masking Tape</h1>
+      </div>
+
+      <!-- 크기 그림: 실루엣은 11주차 발표 장표, 치수는 소책자(Manual) 9쪽 -->
+      <figure class="ap-size ap-size--tape" id="size">
+        <img class="ap-size-img" src="images/icons/silhouette-tape.svg" alt="" width="323" height="323">
+        
+        <span class="ap-dim ap-dim--w" aria-hidden="true"><b>W Ø 40</b></span>
+        <figcaption class="sr-only">크기 Ø 40 × H 15 mm</figcaption>
+      </figure>
+
+      </div>
+      <span class="ap-rule" aria-hidden="true"></span>
+
+      <div class="ap-desc">
+        <!-- 글: 제품 소책자(Manual) 9쪽 -->
+        <p><span class="ap-desc-label">Concept</span>
+          작업 영역을 구분하고 보호하는 마스킹 테이프입니다. 브랜드의 키비주얼인 테이프의 러프한 실루엣과 타공판의 반복적인 조형을 두 가지 패턴으로 재구성했습니다. 가림으로써 남은 흔적이 지면을 구획하고 새로운 영역을 만드는 시각적 요소로 기능합니다.</p>
+        <p><span class="ap-desc-label">How to use</span>
+          두 가지 패턴 중 원하는 시각적 효과에 따라 선택해 사용하세요. 테이프를 필요한 길이만큼 잘라 문서나 작업물의 일부를 가리거나, 여러 조각을 겹쳐 붙여보세요. 부착한 위치와 방향, 중첩되는 면적에 따라 다양한 형태의 구획을 만들 수 있습니다.</p>
+      </div>
+
+      <dl class="ap-meta ap-meta--a">
+        <dt>분류</dt>   <dd>Application 03</dd>
+        <dt>리추얼</dt> <dd>—</dd>
+        <dt>제품</dt>   <dd>masking tape</dd>
+        <dt>패턴</dt> <dd>2가지</dd>
+      </dl>
+      <dl class="ap-meta ap-meta--b">
+        <dt>크기</dt>   <dd>Ø 40 × H 15 mm</dd>
+        <dt>놓는 곳</dt> <dd>종이 위 (on the page)</dd>
+        <dt>디자인</dt> <dd>주혜진, 박찬선</dd>
+        <dt>연도</dt>   <dd>2026</dd>
+      </dl>
+
+      <!-- 함께 쓰는 표지판 (웹 아이콘) -->
+      <div class="ap-signs-block" id="signs">
+        <h2 class="ap-label">Signs</h2>
+        <ul class="ap-signs">
+          <li class="ap-sign">
+            <img src="images/icons/sign-modify.svg" alt="" width="158" height="158" loading="lazy">
+            <p>수정 가능 구역</p>
+          </li>
+          <li class="ap-sign">
+            <img src="images/icons/sign-fixed.svg" alt="" width="158" height="158" loading="lazy">
+            <p>임시 고정 상태</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== 다른 Application (나머지 다섯 중 4개를 무작위로) ===== -->
+    <section class="ap-more" aria-labelledby="more-title">
+      <h2 class="ap-label" id="more-title">More Applications</h2>
+      <div class="ap-cards">
+        <a class="ap-card" href="application-roll.html">
+          <div class="ap-card-img"><img src="images/product-roll.png" alt="" width="830" height="1144" loading="lazy"></div>
+          <p class="ap-card-no">Application 01</p>
+          <p class="ap-card-name">Covering Roll</p>
+        </a>
+        <a class="ap-card" href="application-postit.html">
+          <div class="ap-card-img"><img src="images/product-postit.png" alt="" width="1024" height="683" loading="lazy"></div>
+          <p class="ap-card-no">Application 02</p>
+          <p class="ap-card-name">Pattern Post-It</p>
+        </a>
+        <a class="ap-card" href="application-eraser.html">
+          <div class="ap-card-img"><img src="images/product-eraser.png" alt="" width="1004" height="930" loading="lazy"></div>
+          <p class="ap-card-no">Application 04</p>
+          <p class="ap-card-name">Translucent Eraser</p>
+        </a>
+        <a class="ap-card" href="application-cone.html">
+          <div class="ap-card-img"><img src="images/product-cone.png" alt="" width="821" height="1024" loading="lazy"></div>
+          <p class="ap-card-no">Application 05</p>
+          <p class="ap-card-name">Traffic Cone Paperweight</p>
+        </a>
+        <a class="ap-card" href="application-fence.html">
+          <div class="ap-card-img"><img src="images/product-fence.png" alt="" width="2400" height="1600" loading="lazy"></div>
+          <p class="ap-card-no">Application 06</p>
+          <p class="ap-card-name">Desk Fence</p>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 맨 아래 정보 (홈·About 공통) =====
+       [ ] 로 표시된 칸은 실제 정보로 채워 주세요. -->
+  <footer class="site-footer">
+    <a class="footer-logo" href="index.html" aria-label="Tomeru 홈">
+      <img src="images/logo-footer.svg" alt="Tomeru" width="175" height="29" loading="lazy">
+    </a>
+    <div class="footer-cols">
+      <nav class="footer-menu" aria-label="하단 메뉴">
+        <a href="about.html">About</a>
+        <a href="desk.html">Desk</a>
+        <a href="index.html#products">Application</a>
+        <a href="instagram.html">Instagram ↗</a>   <!-- 실제 계정이 생기면 주소로 바꾸고 target="_blank" 추가 -->
+      </nav>
+      <p class="footer-info">
+        상호명 : Tomeru (토메루)<br>
+        대표 : 주혜진, 박찬선<br>
+        주소 : 서울 마포구 와우산로 94<br>
+        홍익대학교 홍문관 1층 104호 문 앞<br>
+        등록번호 : 261207
+      </p>
+      <div class="footer-care">
+        <p class="footer-info">
+          리추얼 상담센터 : 홍문관 1층 왼쪽 전시장<br>
+          운영시간 : 26.12.07 - 12.12 10:00 ~ 18:00
+        </p>
+        <p class="footer-info footer-note">
+          어지러운 책상으로 생긴 집중력 손실은 보상해 드리지 않습니다.<br>
+          대신 가려 드립니다.<br>
+          언제, 어디서든<br>
+          어지러운 현장 신속 배치
+        </p>
+        <a class="footer-button" href="desk.html">
+          VISIT THE DESK
+          <img src="images/icon-chevron-right.svg" alt="" width="20" height="20">
+        </a>
+      </div>
+    </div>
+    <p class="footer-copy">© 2026 Tomeru.</p>
+  </footer>
+
+  <script>
+    // 다른 Application: 다섯 개 중 4개를 무작위로 골라 섞어서 보여 주기
+    (function () {
+      var box = document.querySelector(".ap-cards");
+      if (!box) return;
+      var cards = Array.prototype.slice.call(box.children);
+      for (var i = cards.length - 1; i > 0; i--) {          // 순서 섞기
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = cards[i]; cards[i] = cards[j]; cards[j] = tmp;
+      }
+      cards.forEach(function (c, k) { c.hidden = k >= 4; box.appendChild(c); });
+      box.classList.add("is-shuffled");
+    })();
+
+    // 사진 넘겨 보기
+    (function () {
+      var slides = document.querySelectorAll(".ap-slide");
+      var index = document.getElementById("apIndex");
+      document.getElementById("apTotal").textContent = slides.length;
+      if (slides.length < 2) { document.querySelector(".ap-arrows").hidden = true; return; }   // 사진이 한 장이면 화살표 숨김
+      var cur = 0;
+      function show(n) {
+        slides[cur].classList.remove("is-current");
+        cur = (n + slides.length) % slides.length;
+        slides[cur].classList.add("is-current");
+        index.textContent = cur + 1;
+      }
+      document.getElementById("apPrev").addEventListener("click", function () { show(cur - 1); });
+      document.getElementById("apNext").addEventListener("click", function () { show(cur + 1); });
+    })();
+  </script>
+  <script src="nav.js?v=1"></script>
+  <script src="idle.js?v=3"></script>
+</body>
+</html>

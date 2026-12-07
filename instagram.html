@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instagram — Tomeru</title>
+  <meta name="description" content="토메루 인스타그램은 아직 공사 중입니다.">
+
+  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="instagram.css?v=3">
+</head>
+<body class="page-insta">
+
+  <!-- ===== Instagram 준비 중 (Figma 'Instagram ↗') — 위 메뉴 없이, 움직임 없이 =====
+       오른쪽 위 X 를 누르면 보던 페이지로 돌아가요 (없으면 홈).
+       글은 그대로 고치면 됩니다. 사진: images/insta-worker.png, 말풍선: images/insta-bubble.svg -->
+  <main class="insta">
+    <a class="insta-close" href="index.html" id="instaClose" aria-label="닫기"></a>
+    <h1 class="insta-line insta-line--en">Rapid Response to Messy Workspaces,<br>Anytime, Anywhere.</h1>
+    <p class="insta-bubble">인스타그램은 아직 공사 중이에요.<br>곧 현장에서 만나요.</p>
+    <img class="insta-worker" src="images/insta-worker.png" alt="안전모를 쓰고 공구 바구니를 든 채 엄지를 든 작업자" width="326" height="630">
+    <p class="insta-line insta-line--ko">언제, 어디서든<br>어지러운 현장 신속 배치</p>
+  </main>
+  <script>
+    // X: 같은 사이트에서 왔으면 그 페이지로, 아니면 홈으로
+    document.getElementById('instaClose').addEventListener('click', function (e) {
+      if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  </script>
+
+  <script src="idle.js?v=3"></script>
+</body>
+</html>
