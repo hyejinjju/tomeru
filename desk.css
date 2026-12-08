@@ -105,7 +105,7 @@
 
 /* 설명서 — 반투명 종이 (Figma: 618 × 789, 노트 오른쪽 위에 겹침) */
 .manual {
-  position: absolute; z-index: 3; left: 1048px; top: 276px;
+  position: absolute; z-index: 90000; left: 1048px; top: 276px;   /* 메뉴얼은 붙인 모든 물건(메모지·테이프·보양롤 등)보다 항상 위 */
   width: 618px; height: 789px; overflow: hidden; cursor: var(--arrow), pointer;
   background: rgba(248, 248, 248, 0.5);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
