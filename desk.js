@@ -3,6 +3,16 @@
    1. 전경 → 다이어리   2. 다이어리 화면 크기 맞추기   3. 설명서 접기   4. 도구
    ========================================================= */
 (function () {
+  /* ----- 0. 이 컴퓨터만 초기화: 주소 끝에 #reset 을 붙여 열면 (예: …/desk.html#reset)
+     이 컴퓨터 브라우저에 저장된 방명록 메모지·노트 글·테이프·포스트잇·보양롤 자국을 모두 지웁니다.
+     다른 컴퓨터(전시장 컴퓨터)의 기록은 건드리지 않아요. 지우기 전에 한 번 더 물어봐요. */
+  if (location.hash === '#reset') {
+    history.replaceState(null, '', location.pathname + location.search);   // 주소에서 #reset 지우기
+    if (window.confirm('이 컴퓨터에 저장된 방명록 메모지, 노트 글, 붙인 테이프·포스트잇·보양롤을 모두 지울까요?\n(다른 컴퓨터의 기록은 그대로예요)')) {
+      Object.keys(localStorage).filter(function (k) { return k.indexOf('tomeru-') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
+      window.alert('지웠어요. 방명록 번호도 N.0001 부터 다시 시작해요.');
+    }
+  }
   var desk = document.getElementById('desk');
   var stage = document.getElementById('stage');
   var noteText = document.getElementById('noteLeft');   // 다이어리에 들어오면 왼쪽 쪽에 바로 쓸 수 있게
