@@ -149,6 +149,7 @@
     var m = { id: Date.now().toString(36), color: memoColor, x: Math.round(p.x - MEMO / 2), y: Math.round(p.y - MEMO / 2), name: '', text: '', at: '' };
     memoMode(false);
     var el = memoEl(m, true);
+    m.spread = tagSpread(el);                     // 노트 위에 붙였으면 지금 장(펼침)에 속함
     setTimeout(function () { el.querySelector('.memo-name').focus({ preventScroll: true }); }, 30);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && desk.classList.contains('is-memo')) memoMode(false); });
@@ -172,6 +173,7 @@
     var el = document.createElement('div');
     el.className = 'memo' + (fresh ? ' is-new' : '') + (m.at ? ' is-done' : '');
     el.dataset.color = m.color;
+    if (m.spread) el.dataset.spread = m.spread;
     el.memo = m;                                  // 겹침 순서를 다시 맞출 때 씀
     el.style.left = m.x + 'px'; el.style.top = m.y + 'px';
     el.style.zIndex = bringTop();             // 저장된 순서대로 쌓이고, 새로 붙인 게 맨 위
@@ -204,7 +206,7 @@
       m.no = Math.max(prev.length, prev.reduce(function (mx, o) { return Math.max(mx, o.no || 0); }, 0)) + 1;   // 다음 번호 (번호 없던 예전 메모지 수도 셈)
       time.textContent = stamp(new Date(m.at)); no.textContent = memoNo(m);
       el.classList.add('is-done'); name.readOnly = true; text.readOnly = true; grow(text);
-      m.order = Date.now();
+      m.order = Date.now(); m.spread = tagSpread(el);
       var all = memoLoad(); all.push(m); memoStore(all);
       cloudMemo(m);                                 // 사이트 저장소에도 (다른 기기에서도 보이게)
       backup({ kind: '방명록 메모지', no: 'N.' + String(m.no).padStart(4, '0'), name: m.name, text: m.text, color: m.color, at: stamp(new Date(m.at)) });
@@ -235,7 +237,7 @@
         el.classList.remove('is-dragging');
         if (!moved) { if (!el.classList.contains('is-done')) text.focus(); return; }
         if (el.classList.contains('is-done')) {      // 저장된 자리 고치기 (맨 위로 온 순서도 저장)
-          m.order = Date.now();
+          m.order = Date.now(); m.spread = tagSpread(el);
           var all = memoLoad().filter(function (o) { return o.id !== m.id; });
           all.push(m); memoStore(all);
           cloudMemo(m);
@@ -256,7 +258,7 @@
     if (memoLayer.querySelector('.memo.is-dragging')) return;
     memoLayer.querySelectorAll('.memo.is-done').forEach(function (n) { n.remove(); });
     memoLoad().forEach(function (m) { memoEl(m, false); });
-    restack();
+    restack(); applyPageItems();
   }
   window.addEventListener('storage', function (e) { if (e.key === MEMO_KEY) renderMemos(); });
 
@@ -344,7 +346,7 @@
   function endRoll() {
     if (!drag) return;
     drag.el.classList.remove('is-drawing');
-    if (drag.len < MIN_LEN) drag.el.remove();
+    if (drag.len < MIN_LEN) drag.el.remove(); else tagSpread(drag.el);
     drag = null;
   }
   layer.addEventListener('pointerup', endRoll);
@@ -423,9 +425,10 @@
     save();
     var next = step > 0;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { spread = to; show(); return; }
+    if (reduce) { spread = to; show(); applyPageItems(); return; }
     flipping = true;
     // 오른쪽 쪽(589~1148px)이 스프링(576px)을 축으로 왼쪽으로 넘어감 — 이전 쪽은 반대로
+    hidePageItems();                                // 이 장에 붙은 메모지·테이프는 넘어가는 종이와 함께 사라짐
     var leaf = document.createElement('div');
     leaf.className = 'leaf ' + (next ? 'leaf--next' : 'leaf--prev');
     if (next) {
@@ -445,7 +448,7 @@
     var done = false;
     function end() {                    // 애니메이션이 끝나면 (창이 가려져 멈춰도 시간이 지나면) 마무리
       if (done) return; done = true;
-      spread = to; show();
+      spread = to; show(); applyPageItems();      // 넘긴 장에 붙어 있던 것들이 나타남
       leaf.remove(); flipping = false;
     }
     anim.onfinish = end;
@@ -611,8 +614,9 @@
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
       el.classList.remove('is-grabbed'); desk.classList.remove('is-trashing'); trash.classList.remove('is-over');
       if (ev.type === 'pointerup' && overTrash(ev)) throwAway(el);
-      else if (el.classList.contains('mtape') && el.geo) saveTape(el);   // 옮긴 자리 저장
-      else if (el.classList.contains('pad') && el.geo) savePad(el);
+      else { if (el.matches('.mtape, .pad, .roll-tape')) tagSpread(el);   // 옮긴 자리에 맞춰 장 다시 정하기
+        if (el.classList.contains('mtape') && el.geo) saveTape(el); }   // 옮긴 자리 저장
+      if (el.classList.contains('pad') && el.geo && ev.type === 'pointerup' && !overTrash(ev)) savePad(el);
     }
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }, true);
@@ -637,7 +641,7 @@
   }
   function cloudMemo(m) {
     if (!cloud) return;
-    var body = { id: m.id, color: m.color, x: m.x, y: m.y, name: m.name, text: m.text, at: m.at, order: m.order || 0, no: m.no || 0 };
+    var body = { id: m.id, color: m.color, x: m.x, y: m.y, name: m.name, text: m.text, at: m.at, order: m.order || 0, no: m.no || 0, spread: m.spread || 0 };
     once('m' + m.id, function () { return cloud.collection('memos').doc(m.id).set(body); });
   }
   (async function () {
@@ -742,6 +746,7 @@
     var t = tapeDraw; tapeDraw = null;
     t.el.classList.remove('is-drawing');
     if (Math.hypot(t.x2 - t.x1, t.y2 - t.y1) < 24) { t.el.remove(); return; }   // 너무 짧으면 안 붙음
+    tagSpread(t.el);
     saveTape(t.el);
   }
   stage.addEventListener('pointerup', endTape);
@@ -751,7 +756,7 @@
     var mz = +memo.style.zIndex || 0;
     var r = { l: memo.offsetLeft, t: memo.offsetTop, r: memo.offsetLeft + memo.offsetWidth, b: memo.offsetTop + memo.offsetHeight };
     return Array.prototype.some.call(tapeLayer.querySelectorAll('.mtape'), function (el) {
-      var g = el.geo; if (!g || (+el.style.zIndex || 0) < mz) return false;
+      var g = el.geo; if (!g || (+el.style.zIndex || 0) < mz || el.classList.contains('is-other-page')) return false;   // 다른 장 테이프는 무시
       var tr = (el.style.translate || '0px 0px').split(' '), ox = parseFloat(tr[0]) || 0, oy = parseFloat(tr[1]) || 0;   // 끌어서 옮긴 만큼
       var len = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), n = Math.max(2, Math.ceil(len / 8));
       for (var i = 0; i <= n; i++) {
@@ -770,7 +775,7 @@
   function tapeBody(g, el) {
     var tr = (el && el.style.translate || '0px 0px').split(' ');
     return { id: g.id, kind: g.kind, x1: Math.round(g.x1), y1: Math.round(g.y1), x2: Math.round(g.x2), y2: Math.round(g.y2),
-             dx: Math.round(parseFloat(tr[0]) || 0), dy: Math.round(parseFloat(tr[1]) || 0), order: g.order || Date.now(), gone: !!g.gone };
+             dx: Math.round(parseFloat(tr[0]) || 0), dy: Math.round(parseFloat(tr[1]) || 0), order: g.order || Date.now(), gone: !!g.gone, spread: +(el && el.dataset.spread) || 0 };
   }
   function putTape(body) {
     var all = tapeLoad().filter(function (t) { return t.id !== body.id; }); all.push(body); tapeStore(all);
@@ -783,6 +788,7 @@
     el.className = 'mtape mtape--' + (t.kind === 'dots' ? 'dots' : 'strips');
     el.geo = { id: t.id, kind: t.kind, x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, order: t.order };
     el.geo.el = el;
+    if (t.spread) el.dataset.spread = t.spread;
     if (t.dx || t.dy) el.style.translate = t.dx + 'px ' + t.dy + 'px';
     tapeLayer.appendChild(el);
     placeTape(el.geo);
@@ -792,7 +798,7 @@
     if (tapeDraw || tapeLayer.querySelector('.is-grabbed')) return;
     tapeLayer.querySelectorAll('.mtape').forEach(function (n) { n.remove(); });
     tapeLoad().forEach(function (t) { if (!t.gone) tapeEl(t); });
-    restack();
+    restack(); applyPageItems();
   }
   // 메모지와 테이프를 붙인(옮긴) 시간 순서대로 다시 쌓기 → 새로 고쳐도 위아래가 그대로
   function restack() {
@@ -862,7 +868,8 @@
     var p = toStage(e);
     var g = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: padKind,
               x: Math.round(p.x - PAD_W[padKind] / 2), y: Math.round(p.y - PAD_H / 2), order: Date.now() };
-    var el = padEl(g); el.classList.add('is-new'); el.style.zIndex = bringTop();
+    var el = padEl(g); tagSpread(el);              // (붙는 움직임이 시작되기 전에 자리를 잼)
+    el.classList.add('is-new'); el.style.zIndex = bringTop();
     savePad(el);
     padMode(null);                                  // 한 장 붙이면 끝 (또 붙이려면 종류를 다시 고르기)
   }, true);
@@ -870,6 +877,7 @@
     var el = document.createElement('div');
     el.className = 'pad pad--' + g.kind;
     el.geo = g;
+    if (g.spread) el.dataset.spread = g.spread;
     el.style.transform = 'translate(' + g.x + 'px,' + g.y + 'px)';
     if (g.dx || g.dy) el.style.translate = g.dx + 'px ' + g.dy + 'px';
     tapeLayer.appendChild(el);
@@ -879,7 +887,7 @@
   function padStore(all) { try { localStorage.setItem(PAD_KEY, JSON.stringify(all)); } catch (e) {} }
   function padBody(el) {
     var g = el.geo, tr = (el.style.translate || '0px 0px').split(' ');
-    return { id: g.id, kind: g.kind, x: g.x, y: g.y, dx: Math.round(parseFloat(tr[0]) || 0), dy: Math.round(parseFloat(tr[1]) || 0), order: g.order || Date.now(), gone: !!g.gone };
+    return { id: g.id, kind: g.kind, x: g.x, y: g.y, dx: Math.round(parseFloat(tr[0]) || 0), dy: Math.round(parseFloat(tr[1]) || 0), order: g.order || Date.now(), gone: !!g.gone, spread: +el.dataset.spread || 0 };
   }
   function putPad(body) {
     var all = padLoad().filter(function (t) { return t.id !== body.id; }); all.push(body); padStore(all);
@@ -891,7 +899,7 @@
     if (tapeLayer.querySelector('.pad.is-grabbed')) return;
     tapeLayer.querySelectorAll('.pad').forEach(function (n) { n.remove(); });
     padLoad().forEach(function (g) { if (!g.gone) padEl(g); });
-    restack();
+    restack(); applyPageItems();
   }
   renderPads();
   window.addEventListener('storage', function (e) { if (e.key === PAD_KEY) renderPads(); });
@@ -929,4 +937,25 @@
     var body = new URLSearchParams({ 'form-name': 'guestbook', kind: f.kind, no: f.no, name: f.name, text: f.text, color: f.color, at: f.at });
     fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString(), keepalive: true }).catch(function () {});
   }
+
+  /* ----- 13. 노트 장(펼침)에 붙은 물건: 쪽을 넘기면 함께 넘어감 -----
+     메모지·마스킹 테이프·패턴 포스트잇·보양롤 자국을 노트 위에 붙이면 그때 펼쳐진 장(1~6)에 속해요.
+     다른 장으로 넘기면 숨고, 그 장으로 돌아오면 다시 보여요. 노트 바깥에 붙인 것은 항상 보여요. */
+  var NOTE_AREA = { l: 390, t: 200, r: 1530, b: 1010 };   // 노트 종이 부분 (Figma 1920 판 좌표)
+  function tagSpread(el) {
+    var sr = stage.getBoundingClientRect(), sc = sr.width / stage.offsetWidth, b = el.getBoundingClientRect();
+    var cx = (b.left + b.width / 2 - sr.left) / sc, cy = (b.top + b.height / 2 - sr.top) / sc;
+    var on = cx > NOTE_AREA.l && cx < NOTE_AREA.r && cy > NOTE_AREA.t && cy < NOTE_AREA.b;
+    if (on) el.dataset.spread = spread; else delete el.dataset.spread;
+    return on ? spread : 0;
+  }
+  function applyPageItems() {
+    stage.querySelectorAll('[data-spread]').forEach(function (el) {
+      el.classList.toggle('is-other-page', +el.dataset.spread !== spread);
+    });
+  }
+  function hidePageItems() {
+    stage.querySelectorAll('[data-spread]').forEach(function (el) { if (+el.dataset.spread === spread) el.classList.add('is-other-page'); });
+  }
+  applyPageItems();
 })();

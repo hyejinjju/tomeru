@@ -480,4 +480,8 @@ body:has(.desk.is-entered) .site-header { opacity: 0; pointer-events: none; }
 .pad-ghost::before { content: ""; position: absolute; left: 0; top: 0; height: 201px; background-repeat: no-repeat; background-size: 100% 100%; }
 .desk.is-padding .pad-ghost { display: block; }
 .desk.is-padding .stage { cursor: var(--arrow), copy; }
-.pad.is-new { animation: memo-stick 260ms var(--ease-out); }
+.pad.is-new { animation: pad-stick 260ms var(--ease-out); }
+@keyframes pad-stick { from { scale: 1.06; } }   /* transform 은 자리 잡는 데 쓰여서 scale 로 */
+
+/* 다른 장(펼침)에 붙어 있는 메모지·테이프·포스트잇은 숨김 (desk.js 13번) */
+.is-other-page { opacity: 0 !important; visibility: hidden; pointer-events: none !important; transition: opacity 200ms var(--ease-out), visibility 0s 200ms; }
