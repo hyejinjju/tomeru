@@ -330,6 +330,7 @@
     tape.style.width = '0px';
     tape.style.clipPath = tornClip();
     layer.insertBefore(tape, roller);
+    tape.roll = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), x: Math.round(p.x), y: Math.round(p.y), w: 0, deg: 0, clip: tape.style.clipPath, order: Date.now() };
     drag = { x: p.x, y: p.y, el: tape, len: 0 };
     layer.setPointerCapture(e.pointerId);
   });
@@ -341,12 +342,13 @@
     drag.len = Math.hypot(dx, dy);
     drag.el.style.width = drag.len + 'px';
     drag.el.style.transform = turn(deg);
+    drag.el.roll.w = Math.round(drag.len); drag.el.roll.deg = Math.round(deg * 10) / 10;
     moveRoller(p, deg);
   });
   function endRoll() {
     if (!drag) return;
     drag.el.classList.remove('is-drawing');
-    if (drag.len < MIN_LEN) drag.el.remove(); else tagSpread(drag.el);
+    if (drag.len < MIN_LEN) drag.el.remove(); else { tagSpread(drag.el); saveRoll(drag.el); }   // 저장 (새로 고쳐도 남음)
     drag = null;
   }
   layer.addEventListener('pointerup', endRoll);
@@ -354,7 +356,7 @@
   // 붙인 테이프를 두 번 누르면 떼어짐
   layer.addEventListener('dblclick', function (e) {
     var t = e.target.closest('.roll-tape');
-    if (t) t.remove();
+    if (t) { dropRoll(t); t.remove(); }
   });
 
   /* ----- 6. 노트 쓰기: 줄을 누르면 그 줄부터, 쪽 번호 탭으로 넘기기 (1~11쪽) -----
@@ -588,7 +590,7 @@
       el.style.translate = '';
       if (tool === 'mtape') { dropTape(el); el.remove(); return; }   // 마스킹 테이프는 저장에서도 지움
       if (tool === 'pad') { dropPad(el); el.remove(); return; }      // 패턴 포스트잇도
-      if (!tool) { el.remove(); return; }            // 보양롤 자국은 없앰
+      if (!tool) { dropRoll(el); el.remove(); return; }   // 보양롤 자국은 저장에서도 지움
       var btn = desk.querySelector('.tool[data-tool="' + tool + '"]');
       if (btn && btn.getAttribute('aria-pressed') === 'true') btn.click();   // 도구 끄기 (다시 켜면 처음 자리에)
     }, 400);
@@ -604,6 +606,7 @@
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
     el.style.zIndex = bringTop();                     // 잡은 것을 맨 위로
     if (el.geo) el.geo.order = Date.now();
+    if (el.roll) el.roll.order = Date.now();
     tuckGuide(({ mtape: 'tape', pad: 'eraser' })[toolOf(el)] || toolOf(el) || 'roll');                  // 도구를 움직이기 시작하면 그 설명서는 노트 뒤로
     el.classList.add('is-grabbed'); desk.classList.add('is-trashing');
     function move(ev) {
@@ -615,7 +618,8 @@
       el.classList.remove('is-grabbed'); desk.classList.remove('is-trashing'); trash.classList.remove('is-over');
       if (ev.type === 'pointerup' && overTrash(ev)) throwAway(el);
       else { if (el.matches('.mtape, .pad, .roll-tape')) tagSpread(el);   // 옮긴 자리에 맞춰 장 다시 정하기
-        if (el.classList.contains('mtape') && el.geo) saveTape(el); }   // 옮긴 자리 저장
+        if (el.classList.contains('mtape') && el.geo) saveTape(el);
+        if (el.classList.contains('roll-tape')) saveRoll(el); }   // 옮긴 자리 저장
       if (el.classList.contains('pad') && el.geo && ev.type === 'pointerup' && !overTrash(ev)) savePad(el);
     }
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -805,6 +809,7 @@
     var items = [];
     memoLayer.querySelectorAll('.memo').forEach(function (el) { var m = el.memo || {}; items.push([m.order || Date.parse(m.at) || Date.now(), el]); });
     if (window.tapeLayerReady) tapeLayer.querySelectorAll('.mtape, .pad').forEach(function (el) { items.push([(el.geo && el.geo.order) || 0, el]); });
+    note.querySelectorAll('.roll-tape').forEach(function (el) { items.push([(el.roll && el.roll.order) || 0, el]); });
     items.sort(function (a, b) { return a[0] - b[0]; });
     topZ = 10;
     items.forEach(function (it) { it[1].style.zIndex = bringTop(); });
@@ -958,4 +963,63 @@
     stage.querySelectorAll('[data-spread]').forEach(function (el) { if (+el.dataset.spread === spread) el.classList.add('is-other-page'); });
   }
   applyPageItems();
+
+  /* ----- 14. 보양롤 자국 저장: 새로 고쳐도 붙인 자리·붙인 장에 그대로 (이 컴퓨터 + 사이트 저장소) ----- */
+  var ROLL_KEY = 'tomeru-rolls';
+  function rollLoad() { try { return JSON.parse(localStorage.getItem(ROLL_KEY)) || []; } catch (e) { return []; } }
+  function rollStore(all) { try { localStorage.setItem(ROLL_KEY, JSON.stringify(all)); } catch (e) {} }
+  function rollBody(el) {
+    var r = el.roll, tr = (el.style.translate || '0px 0px').split(' ');
+    return { id: r.id, x: r.x, y: r.y, w: r.w, deg: r.deg, clip: r.clip, order: r.order || Date.now(),
+             dx: Math.round(parseFloat(tr[0]) || 0), dy: Math.round(parseFloat(tr[1]) || 0),
+             spread: +el.dataset.spread || 0, gone: !!r.gone };
+  }
+  function putRoll(body) {
+    var all = rollLoad().filter(function (t) { return t.id !== body.id; }); all.push(body); rollStore(all);
+    if (cloud) once('r' + body.id, function () { return cloud.collection('rolls').doc(body.id).set(body); });
+  }
+  function saveRoll(el) { if (el.roll) putRoll(rollBody(el)); }
+  function dropRoll(el) { if (el.roll) { el.roll.gone = true; putRoll(rollBody(el)); } }
+  function rollEl(r) {
+    var el = document.createElement('div');
+    el.className = 'roll-tape';
+    el.roll = { id: r.id, x: r.x, y: r.y, w: r.w, deg: r.deg, clip: r.clip, order: r.order };
+    el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; el.style.width = r.w + 'px';
+    el.style.clipPath = r.clip; el.style.transform = turn(r.deg);
+    if (r.dx || r.dy) el.style.translate = r.dx + 'px ' + r.dy + 'px';
+    if (r.spread) el.dataset.spread = r.spread;
+    layer.insertBefore(el, roller);
+    return el;
+  }
+  function renderRolls() {
+    if (drag || note.querySelector('.roll-tape.is-grabbed')) return;
+    note.querySelectorAll('.roll-tape').forEach(function (n) { n.remove(); });
+    rollLoad().forEach(function (r) { if (!r.gone) rollEl(r); });
+    restack(); applyPageItems();
+  }
+  renderRolls();
+  window.addEventListener('storage', function (e) { if (e.key === ROLL_KEY) renderRolls(); });
+  (async function () {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    var db = null;
+    try { db = await window.claude.use('db'); } catch (e) { db = null; }
+    if (!db) return;
+    var first = true;
+    db.collection('rolls').onSnapshot(function (snap) {
+      var mine = rollLoad(), byId = {}, inCloud = {};
+      mine.forEach(function (t) { byId[t.id] = t; });
+      snap.docs.forEach(function (d) {
+        var v = d.data(); if (!v || !v.id) return;
+        inCloud[v.id] = true;
+        var l = byId[v.id];
+        if (!l || v.gone || (!l.gone && (v.order || 0) >= (l.order || 0))) byId[v.id] = Object.assign({}, v);
+      });
+      if (first && !snap.metadata.fromCache) {
+        first = false;
+        mine.forEach(function (t) { if (!inCloud[t.id]) once('r' + t.id, function () { return db.collection('rolls').doc(t.id).set(t); }); });
+      }
+      var merged = Object.keys(byId).map(function (k) { return byId[k]; });
+      if (JSON.stringify(merged) !== JSON.stringify(mine)) { rollStore(merged); renderRolls(); }
+    }, function () {});
+  })();
 })();
